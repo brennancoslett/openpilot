@@ -215,7 +215,7 @@ def read_rlog(path):
     import capnp
     # Find the log.capnp schema
     try:
-        from cereal import log as cereal_log
+        from openpilot.cereal import log as cereal_log
         schema = cereal_log.Event.schema
     except ImportError:
         # Fallback: try to find the schema file
@@ -310,7 +310,7 @@ def read_rlog_simple(path):
     print(f"  Decompressed: {len(raw)} bytes", flush=True)
 
     try:
-        from cereal import log as cereal_log
+        from openpilot.cereal import log as cereal_log
         events = list(cereal_log.Event.read_multiple_bytes(raw))
         print(f"  Parsed {len(events)} events (cereal)", flush=True)
         return events

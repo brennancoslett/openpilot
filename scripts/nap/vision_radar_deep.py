@@ -35,7 +35,7 @@ def read_events(path):
         raw = dctx.decompress(f.read(), max_output_size=500 * 1024 * 1024)
 
     try:
-        from cereal import log as cereal_log
+        from openpilot.cereal import log as cereal_log
         events = list(cereal_log.Event.read_multiple_bytes(raw))
         print(f" {len(events)} events (cereal)", flush=True)
         return events

@@ -38,7 +38,7 @@ def waiting_status_text(reason: str) -> str:
 
 
 def _pedal_submaster():
-  from cereal import messaging
+  from openpilot.cereal import messaging
   return messaging.SubMaster(
     ["deviceState", "pandaStates", "carState", "selfdriveState", "managerState", "can"]
   )
