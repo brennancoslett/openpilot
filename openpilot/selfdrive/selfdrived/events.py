@@ -1124,13 +1124,12 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
   # Distinct, urgent chime when no-pedal ACC hands braking to the driver (it
   # CANCELed the stock CC for a decel it can't carry out -- no friction
   # brakes). warningSoft is clearly different from the soft disengage beep.
-  # Short title (<=16 chars) so the mici renders it big; the subtitle
-  # (<=18 chars) draws as a second line.
+  # Mid size: 1.0 allows no subtitle on small alerts.
   EventName.noPedalAccBrakeHandoff: {
     ET.WARNING: Alert(
       "Brake",
       "ACC can't slow",
-      AlertStatus.userPrompt, AlertSize.small,
+      AlertStatus.userPrompt, AlertSize.mid,
       Priority.HIGH, VisualAlert.none, AudibleAlert.warningSoft, 2.),
   },
 

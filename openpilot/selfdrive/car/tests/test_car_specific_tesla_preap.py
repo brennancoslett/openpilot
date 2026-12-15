@@ -47,8 +47,9 @@ def _make_cs():
   return cs
 
 
-def _run(cp, calibrated, cs=None):
-  with patch(NAP_CONF_PATH, new_callable=PropertyMock, return_value=calibrated):
+def _run(cp, calibrated, cs=None, use_pedal=True):
+  with patch(NAP_CONF_PATH, new_callable=PropertyMock, return_value=calibrated), \
+       patch(NAP_USE_PEDAL_PATH, new_callable=PropertyMock, return_value=use_pedal):
     ce = CarEvents(cp)
     events = ce.update(cs or _make_cs(), _make_cs(), car.CarControl.new_message())
   return events.names
@@ -67,6 +68,13 @@ def test_fires_in_preap_pedal_mode_when_uncalibrated():
 def test_silent_in_preap_pedal_mode_when_calibrated():
   cp = _make_cp(pcm_cruise=False, op_long=True)
   assert EventName.pedalNotCalibrated not in _run(cp, calibrated=True)
+
+
+def test_silent_in_preap_no_pedal_acc_mode_even_when_uncalibrated():
+  # no-pedal ACC: op-long software cruise (pcmCruise=False) with NO pedal --
+  # pedal calibration is irrelevant and must not raise the permanent alert
+  cp = _make_cp(pcm_cruise=False, op_long=True)
+  assert EventName.pedalNotCalibrated not in _run(cp, calibrated=False, use_pedal=False)
 
 
 def test_silent_in_preap_nopedal_mode_even_when_uncalibrated():
