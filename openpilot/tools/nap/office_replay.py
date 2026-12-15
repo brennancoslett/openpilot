@@ -10,7 +10,7 @@ The road camera comes from JPEGs that office_prep.sh decodes from the route's
 qcamera.ts on a PC (the device has no video decoder). Without them the road
 view is a flat gray frame.
 
-  office_replay.py 00000154--7f6e1737c3 --segments 1-2
+  cd /data/openpilot && python -m openpilot.tools.nap.office_replay 00000154--7f6e1737c3 --segments 1-2
 
 Ctrl-C stops the replay and the UI. Reboot to bring openpilot back.
 """
@@ -96,6 +96,7 @@ def main() -> None:
   parser.add_argument("--segments", default="0", help="segments to play, e.g. 1-2 or 0,3 (default 0)")
   parser.add_argument("--once", action="store_true", help="play once instead of looping")
   args = parser.parse_args()
+  sys.stdout.reconfigure(line_buffering=True)
 
   segments = [Segment(args.route, s) for s in parse_segments(args.segments)]
   services = sorted({w for s in segments for _, w, _ in s.msgs} & set(SERVICE_LIST))
