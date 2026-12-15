@@ -30,8 +30,9 @@ from openpilot.selfdrive.test.longitudinal_maneuvers.maneuver import Maneuver
 from openpilot.selfdrive.test.process_replay.process_replay import get_process_config
 
 
-NAP_FOLLOW_SETTINGS = range(1, 8)
-NAP_FOLLOW_TIMES_S = (0.7, 0.9, 1.1, 1.3, 1.5, 1.7, 1.9)
+# Setting 1 leaves the gap to the driving model; 2..7 hold these t_follows.
+NAP_FOLLOW_SETTINGS = range(2, 8)
+NAP_FOLLOW_TIMES_S = (2.0, 2.2, 2.4, 2.6, 2.8, 3.0)
 FOLLOW_TEST_SPEED_MPS = 25.0
 STOP_DISTANCE_M = 6.0
 FULL_LOOP_DT_S = 0.01
@@ -367,7 +368,7 @@ def test_planner_adaptive_cap_changes_the_delivered_acceleration_for_unequal_spe
   speed_mps = 30.0
   lead_speed_mps = 35.0
   obstacle_ratio = 1.35
-  t_follow = 1.9
+  t_follow = get_T_FOLLOW(nap_follow_dist=7)
   params = _MutablePlannerParams(nap_follow_dist=7, adaptive_accel=True)
   planner = LongitudinalPlanner(_make_preap_params(), init_v=speed_mps, params=params)
   planner.mpc = _ConstantAccelerationMpc(speed_mps, acceleration_mps2=1.5)
@@ -416,9 +417,24 @@ def test_planner_publishes_the_follow_policy_used_by_mpc():
 
   plan = publisher.message.longitudinalPlan
   assert plan.napFollowDistance == 7
-  assert plan.tFollow == pytest.approx(1.9)
-  assert planner.t_follow == 1.9
+  assert plan.tFollow == pytest.approx(3.0)
+  assert planner.t_follow == 3.0
   assert np.all(planner.mpc.params[:, 4] == planner.t_follow)
+  assert plan.tFollow == pytest.approx(planner.t_follow, abs=1e-6)
+
+
+def test_setting_one_leaves_the_gap_to_the_model():
+  params = _MutablePlannerParams(nap_follow_dist=1)
+  planner = LongitudinalPlanner(_make_preap_params(), init_v=FOLLOW_TEST_SPEED_MPS, params=params)
+  inputs = _make_planner_inputs(FOLLOW_TEST_SPEED_MPS)
+  publisher = _CapturingPubMaster()
+
+  planner.update(inputs)
+  planner.publish(inputs, publisher)
+
+  plan = publisher.message.longitudinalPlan
+  assert plan.napFollowDistance == 1
+  assert planner.t_follow == get_T_FOLLOW(log.LongitudinalPersonality.standard)
   assert plan.tFollow == pytest.approx(planner.t_follow, abs=1e-6)
 
 
@@ -492,7 +508,7 @@ def test_nap_follow_settings_control_monotonic_maneuver_gaps():
   # stopped-equivalence factor -- cancel only where ego and lead speeds match
   # exactly, which they do not at every step of the MPC horizon. What is left
   # scales inversely with the comfort brake, so the Pre-AP envelope value
-  # doubles it to about one meter. It is uniform across all seven settings and
+  # doubles it to about one meter. It is uniform across the six timed settings and
   # the spacing the dial promises survives, which is what this measures.
   assert steady_gaps == pytest.approx(expected_gaps, abs=1.25)
   assert np.all(np.diff(steady_gaps) > 0.0)
@@ -518,7 +534,7 @@ def test_max_follow_setting_recovers_from_a_close_lead_without_closing_first():
   valid, output = maneuver.evaluate()
   assert valid
   assert np.min(output[:, 6]) >= 19.5
-  assert output[-1, 6] == pytest.approx(53.5, abs=0.5)
+  assert output[-1, 6] == pytest.approx(get_T_FOLLOW(nap_follow_dist=7) * FOLLOW_TEST_SPEED_MPS + STOP_DISTANCE_M, abs=0.5)
   assert output[-1, 3] == pytest.approx(FOLLOW_TEST_SPEED_MPS, abs=0.1)
 
 

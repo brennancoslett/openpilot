@@ -60,7 +60,11 @@ T_DIFFS = np.diff(T_IDXS, prepend=[0.])
 COMFORT_BRAKE = 2.5
 STOP_DISTANCE = 6.0
 MIN_X_LEAD_FACTOR = 0.5
-NAP_T_FOLLOW = (0.7, 0.9, 1.1, 1.3, 1.5, 1.7, 1.9)
+# NAPFollowDistance 1..7. Since 1.0 the planner takes the lowest of the MPC, cruise
+# and the driving model's own acceleration, and the model keeps about a 2 s gap
+# behind a lead on its own, so a t_follow below that never wins. Setting 1 leaves
+# the gap to the model (the personality's t_follow); 2..7 add room beyond it.
+NAP_T_FOLLOW = (None, 2.0, 2.2, 2.4, 2.6, 2.8, 3.0)
 
 # model/radar fusion
 RADAR_RESIDUAL_DECAY_T = 2.0
@@ -80,7 +84,7 @@ def get_jerk_factor(personality=log.LongitudinalPersonality.standard):
 
 
 def get_T_FOLLOW(personality=log.LongitudinalPersonality.standard, nap_follow_dist=None):
-  if nap_follow_dist in range(1, len(NAP_T_FOLLOW) + 1):
+  if nap_follow_dist in range(1, len(NAP_T_FOLLOW) + 1) and NAP_T_FOLLOW[nap_follow_dist - 1] is not None:
     return NAP_T_FOLLOW[nap_follow_dist - 1]
 
   if personality in (log.LongitudinalPersonality.relaxed, log.LongitudinalPersonality.standard):

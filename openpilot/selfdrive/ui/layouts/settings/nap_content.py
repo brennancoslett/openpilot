@@ -14,6 +14,8 @@ PEDAL_CAN_BUS_VALUES = [0, 2]
 # Follow distance is a 1..7 enum; values match the tap-spoof step on the stalk.
 FOLLOW_DISTANCE_MIN = 1
 FOLLOW_DISTANCE_MAX = 7
+# Gap each setting holds; 1 leaves it to the driving model (see long_mpc.NAP_T_FOLLOW).
+FOLLOW_DISTANCE_SECONDS = {2: 2.0, 3: 2.2, 4: 2.4, 5: 2.6, 6: 2.8, 7: 3.0}
 
 # Radar lateral offset bounds (meters). Added to radar yRel in
 # radar_interface.py. Negative = shift toward left; positive = toward right.

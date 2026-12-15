@@ -17,6 +17,7 @@ from openpilot.selfdrive.ui.layouts.settings.nap_content import (
   FLASH_EPAS_INSTRUCTIONS,
   FOLLOW_DISTANCE_MAX,
   FOLLOW_DISTANCE_MIN,
+  FOLLOW_DISTANCE_SECONDS,
   PEDAL_CAN_BUS_VALUES,
   RADAR_OFFSET_MAX,
   RADAR_OFFSET_MIN,
@@ -76,10 +77,8 @@ class FollowDistanceButton(BigButton):
     if value is None:
       return "personality"
     if value == FOLLOW_DISTANCE_MIN:
-      return f"{value} (closest)"
-    if value == FOLLOW_DISTANCE_MAX:
-      return f"{value} (farthest)"
-    return str(value)
+      return f"{value} (model)"
+    return f"{value} ({FOLLOW_DISTANCE_SECONDS[value]:.1f} s)"
 
   def _step(self):
     current = self._current()

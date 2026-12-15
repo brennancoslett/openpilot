@@ -95,7 +95,9 @@ def test_preap_planner_plans_inside_the_regen_envelope():
     planner.update(inputs)
 
   assert np.all(planner.mpc.params[:, 0] == pytest.approx(REGEN_MAX))
-  assert planner.mpc.a_solution.min() >= REGEN_MAX - 0.01  # soft-constraint slack
+  # Path nodes only: the solver has no constraints on the terminal node, so its
+  # accel is free and says nothing about the envelope.
+  assert planner.mpc.a_solution[:-1].min() >= REGEN_MAX - 0.01  # soft-constraint slack
   # aTarget is not clamped to the envelope: interpolating the plan across the
   # actuator delay can land a hair under it, and with Autospeed the model can ask
   # for more than regen has. VirtualDAS clamps the actuator; the regen prompt

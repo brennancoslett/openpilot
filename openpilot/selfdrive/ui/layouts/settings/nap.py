@@ -125,7 +125,7 @@ class NAPLayout(Widget):
     follow_dist = self._params.get(NAPParamKeys.FOLLOW_DISTANCE, return_default=True)
     self._follow_buttons = multiple_button_item(
       "Follow Distance",
-      "Follow distance (1=closest, 7=farthest). Overridden by cruise stalk if present.",
+      "Extra room behind a lead car. 1 keeps the driving model's own gap (about 2 s); 2-7 hold 2.0-3.0 s. Overridden by cruise stalk if present.",
       buttons=["1", "2", "3", "4", "5", "6", "7"],
       button_width=80,
       selected_index=max(0, min(6, follow_dist - 1)),
