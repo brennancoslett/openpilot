@@ -116,6 +116,27 @@ class NAPLayout(Widget):
       needs_reboot=True,
     )
 
+    # Read at fingerprint time, so it needs a reboot to take effect -- offroad-
+    # gate it and offer the reboot popup, like the pedal/radar toggles.
+    self._add_toggle(
+      NAPParamKeys.NO_PEDAL_ACC,
+      "No-pedal ACC",
+      "Follow openpilot's planned speed by nudging the stock cruise set speed, with no pedal hardware. " +
+      "Slowing is regen only, with no friction braking, and the stock cruise needs about 18 mph -- you are the brakes. " +
+      "Ignored when the pedal interceptor is enabled. Requires reboot.",
+      enabled=ui_state.is_offroad,
+      needs_reboot=True,
+    )
+
+    # Not offroad-gated and no reboot needed: car_events.py reads this on the
+    # hand-off edge itself, so it takes effect on the next hand-off.
+    self._add_toggle(
+      NAPParamKeys.NO_PEDAL_ACC_BRAKE_CHIME,
+      "No-pedal ACC Brake Chime",
+      "Play a distinct \"Brake -- ACC can't slow\" alert when No-pedal ACC hands braking back to you, " +
+      "instead of the ordinary disengage beep. No effect unless No-pedal ACC is enabled.",
+    )
+
     self._add_toggle(
       NAPParamKeys.ADAPTIVE_ACCEL,
       "Adaptive Accel Limits",
@@ -377,7 +398,9 @@ class NAPLayout(Widget):
 
     def on_toggle(state, k=param_key):
       self._params.put_bool(k, state)
-      if needs_reboot:
+      # Reboot-requiring toggles are offroad-gated, so this is belt and
+      # braces -- never offer a reboot while driving.
+      if needs_reboot and ui_state.is_offroad():
         self._show_reboot_modal()
 
     item = toggle_item(

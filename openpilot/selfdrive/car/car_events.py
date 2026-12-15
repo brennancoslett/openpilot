@@ -104,13 +104,21 @@ class CarEvents:
           # Pedal mode: refuse to engage until the Comma Pedal is calibrated.
           # Without calibration, INTERCEPTOR_GAS values sit near the press
           # threshold and produce gasPressedOverride chatter that blocks engage.
+          # No-pedal ACC also runs with pcmCruise=False but has no pedal, so
+          # gate on the pedal actually being the longitudinal actuator.
           from opendbc.car.tesla.preap.nap_conf import nap_conf
-          if not nap_conf.pedal_calibrated:
+          if nap_conf.use_pedal and not nap_conf.pedal_calibrated:
             events.add(EventName.pedalNotCalibrated)
+          # No-pedal ACC braking hand-off: a distinct "ACC can't slow, you
+          # brake" chime when it CANCELs for a decel decision. Opt-in; without
+          # it the ordinary disengage beep still plays. The param read sits
+          # behind the one-shot edge, so it costs nothing on other frames.
+          if getattr(CS, 'noPedalAccBrakeHandoff', False) and nap_conf.no_pedal_acc_brake_chime:
+            events.add(EventName.noPedalAccBrakeHandoff)
           if self.CP.openpilotLongitudinalControl and getattr(CS, 'pedalAuthorityFailed', False):
             events.add(EventName.pedalUnavailable)
-          # Map-speed stalk pull. Only meaningful in pedal mode, where NAP owns
-          # the set speed rather than reading the DI's.
+          # Map-speed stalk pull. Only meaningful where NAP owns the set speed
+          # (pedal or no-pedal ACC) rather than reading the DI's.
           if getattr(CS, 'mapSpeedApplied', False):
             events.add(EventName.mapSpeedApplied)
           if getattr(CS, 'mapSpeedUnavailable', False):

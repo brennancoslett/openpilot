@@ -249,6 +249,18 @@ class NAPLayoutMici(NavScroller):
                                      toggle_callback=_reboot_on_toggle)
     pedal_enabled.set_enabled(ui_state.is_offroad)
 
+    # No-pedal ACC: stock-CC set-speed modulation via stalk spoof. Regen-only
+    # decel, works above ~18 mph only. Ignored when the pedal is enabled.
+    # Read at fingerprint time, so it needs a reboot -- offroad-gate it and
+    # offer the reboot popup, like the pedal/radar toggles.
+    no_pedal_acc = BigParamControl("no-pedal ACC", NAPParamKeys.NO_PEDAL_ACC,
+                                   toggle_callback=_reboot_on_toggle)
+    no_pedal_acc.set_enabled(ui_state.is_offroad)
+
+    # No reboot: car_events.py reads this on the hand-off edge itself.
+    no_pedal_acc_brake_chime = BigParamControl("no-pedal ACC brake chime",
+                                               NAPParamKeys.NO_PEDAL_ACC_BRAKE_CHIME)
+
     adaptive_accel = BigParamControl("adaptive accel limits", NAPParamKeys.ADAPTIVE_ACCEL)
 
     # The planner re-reads NAPFollowDistance every second, so this applies
@@ -327,6 +339,8 @@ class NAPLayoutMici(NavScroller):
 
     self._scroller.add_widgets([
       pedal_enabled,
+      no_pedal_acc,
+      no_pedal_acc_brake_chime,
       adaptive_accel,
       follow_distance,
       pedal_can_bus,
