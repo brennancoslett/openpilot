@@ -9,6 +9,7 @@ from openpilot.common.realtime import DT_MDL
 from openpilot.selfdrive.modeld.constants import ModelConstants
 from openpilot.selfdrive.controls.lib.accel_boost import AccelBoost
 from openpilot.selfdrive.controls.lib.curve_speed import CurveSpeed
+from openpilot.selfdrive.controls.lib.dynamic_experimental_control import DynamicExperimentalController
 from openpilot.selfdrive.controls.lib.longcontrol import LongCtrlState
 from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import (
   COMFORT_BRAKE,
@@ -130,6 +131,18 @@ class LongitudinalPlanner:
     self.a_desired_trajectory = np.zeros(CONTROL_N)
     self.j_desired_trajectory = np.zeros(CONTROL_N)
 
+    # Dynamic Experimental Control: lets the driving model's own acceleration
+    # bind the plan only when it is needed (a predicted stop or slowdown,
+    # standstill, an FCW). Off, or on any car but the pre-AP Tesla, the model
+    # is always in the min() below.
+    self.dec = DynamicExperimentalController(CP, self.mpc, self._params) if self._is_preap else None
+
+  def dec_active(self):
+    return self.dec is not None and self.dec.active()
+
+  def e2e_binds(self):
+    return not self.dec_active() or self.dec.mode() == 'blended'
+
   def update(self, sm):
     self._frame += 1
     if self._is_preap and self._frame % 20 == 0:
@@ -204,8 +217,15 @@ class LongitudinalPlanner:
     output_a_target_e2e = self.accel_boost.update(sm, output_a_target_e2e, curve_offset)
 
     candidates = [(output_a_target_mpc, self.mpc.source, output_should_stop_mpc),
-                  (self.a_cruise, LongitudinalPlanSource.cruise, cruise_should_stop),
-                  (output_a_target_e2e, LongitudinalPlanSource.e2e, output_should_stop_e2e)]
+                  (self.a_cruise, LongitudinalPlanSource.cruise, cruise_should_stop)]
+    if self.dec is not None:
+      self.dec.update(sm)
+    if self.e2e_binds():
+      candidates.append((output_a_target_e2e, LongitudinalPlanSource.e2e, output_should_stop_e2e))
+    elif curve_offset < 0.0:
+      # ACC mode still slows for a curve the model sees coming; the offset only
+      # ever subtracts, so this can't add acceleration.
+      candidates.append((output_a_target_mpc + curve_offset, self.mpc.source, output_should_stop_mpc))
 
     output_a_target, self.mpc.source, _ = min(candidates, key=lambda c: c[0])
 
@@ -250,5 +270,7 @@ class LongitudinalPlanner:
     longitudinalPlan.allowBrake = True
     longitudinalPlan.napFollowDistance = self.active_nap_follow_dist or 0
     longitudinalPlan.tFollow = self.t_follow
+    longitudinalPlan.decActive = self.dec_active()
+    longitudinalPlan.decBlended = self.dec_active() and self.dec.mode() == 'blended'
 
     pm.send('longitudinalPlan', plan_send)

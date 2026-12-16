@@ -1265,6 +1265,8 @@ struct LongitudinalPlan @0xe00b5b3eba12876c {
   allowBrake @39: Bool;
   napFollowDistance @41 :UInt8;
   tFollow @42 :Float32;
+  decActive @43 :Bool;  # NAP: Dynamic Experimental Control is on
+  decBlended @44 :Bool;  # NAP: DEC let the driving model's acceleration into the plan
 
 
   solverExecutionTime @35 :Float32;
