@@ -35,9 +35,14 @@ class ConfidenceBall(Widget):
     self._alpha_filter = FirstOrderFilter(1.0, 0.05, 1 / gui_app.target_fps)
     self._status = StatusFade(0.1)
     self._hidden = False
+    self._top_inset = 0.0
 
   def set_hidden(self, hidden: bool):
     self._hidden = hidden
+
+  def set_top_inset(self, inset: float):
+    """Keep the ball's travel below this many pixels from the top (the speed-limit sign)."""
+    self._top_inset = max(0.0, inset)
 
   def _update_state(self):
     # rests at the bottom while disengaged
@@ -54,8 +59,11 @@ class ConfidenceBall(Widget):
     status_dot_radius = 16
     margin = 10
     dot_x = self._rect.x + self._rect.width - margin - status_dot_radius
-    dot_height = (1 - self._confidence_filter.x) * (self._rect.height - 2 * (status_dot_radius + margin)) + status_dot_radius + margin
-    dot_height = self._rect.y + dot_height
+    # Full confidence sits at the top, unless something (the speed-limit sign)
+    # holds the top of the edge; then the range is squeezed to end below it.
+    top = status_dot_radius + margin + self._top_inset
+    bottom = self._rect.height - (status_dot_radius + margin)
+    dot_height = self._rect.y + top + (1 - self._confidence_filter.x) * max(bottom - top, 0.0)
 
     # confidence zones while engaged, top and bottom gradient colors
     if self._confidence_filter.x > 0.5:
