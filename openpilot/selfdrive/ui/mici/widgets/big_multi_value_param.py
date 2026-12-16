@@ -48,10 +48,10 @@ class BigMultiValueParamToggle(BigMultiToggle):
       # and rewrite the param so the UI doesn't display one option while
       # the runtime acts on a different one.
       idx = self._values.index(self._default_value)
-      self._params.put(self._param, self._default_value)
+      self._params.put(self._param, self._default_value, block=True)
     self.set_value(self._options[idx])
 
   def _handle_mouse_release(self, mouse_pos):
     super()._handle_mouse_release(mouse_pos)
     new_idx = self._options.index(self.value)
-    self._params.put(self._param, self._values[new_idx])
+    self._params.put(self._param, self._values[new_idx], block=True)

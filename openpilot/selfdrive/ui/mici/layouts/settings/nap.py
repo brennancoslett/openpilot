@@ -15,20 +15,20 @@ from openpilot.selfdrive.ui.mici.layouts.settings.nap_script import launch_scrip
 from openpilot.selfdrive.ui.layouts.settings.nap_content import (
   BACKUP_EPAS_INSTRUCTIONS,
   FLASH_EPAS_INSTRUCTIONS,
-  FOLLOW_DISTANCE_MAX,
-  FOLLOW_DISTANCE_MIN,
-  FOLLOW_DISTANCE_SECONDS,
   PEDAL_CAN_BUS_VALUES,
   RADAR_OFFSET_MAX,
   RADAR_OFFSET_MIN,
   RESTORE_EPAS_INSTRUCTIONS,
+  follow_distance_label,
+  get_follow_distance,
   get_long_mode,
   pedal_calibration_entry_enabled,
   set_long_mode,
+  step_follow_distance,
 )
 from openpilot.selfdrive.ui.radar.radar_view import RadarMonitorDialog
 from openpilot.selfdrive.ui.ui_state import ui_state
-from opendbc.car.tesla.preap.nap_params import DEFAULTS, NAPParamKeys
+from opendbc.car.tesla.preap.nap_params import NAPParamKeys
 
 
 def _reboot_dialog() -> None:
@@ -93,32 +93,11 @@ class FollowDistanceButton(BigButton):
     self.set_click_callback(self._step)
     self.refresh()
 
-  def _current(self) -> int | None:
-    value = self._params.get(NAPParamKeys.FOLLOW_DISTANCE, return_default=True)
-    return value if isinstance(value, int) and FOLLOW_DISTANCE_MIN <= value <= FOLLOW_DISTANCE_MAX else None
-
-  @staticmethod
-  def label(value: int | None) -> str:
-    # Out of range, the planner ignores the param and follows the driving
-    # personality's gap instead, so say that rather than show a number.
-    if value is None:
-      return "personality"
-    if value == FOLLOW_DISTANCE_MIN:
-      return f"{value} (model)"
-    return f"{value} ({FOLLOW_DISTANCE_SECONDS[value]:.1f} s)"
-
   def _step(self):
-    current = self._current()
-    if current is None:
-      # Recover to the default gap, not straight to the tightest one.
-      nxt = DEFAULTS[NAPParamKeys.FOLLOW_DISTANCE]
-    else:
-      nxt = FOLLOW_DISTANCE_MIN if current >= FOLLOW_DISTANCE_MAX else current + 1
-    self._params.put(NAPParamKeys.FOLLOW_DISTANCE, nxt)
-    self.refresh()
+    self.set_value(follow_distance_label(step_follow_distance(self._params)))
 
   def refresh(self):
-    self.set_value(self.label(self._current()))
+    self.set_value(follow_distance_label(get_follow_distance(self._params)))
 
   def show_event(self):
     super().show_event()
@@ -217,7 +196,7 @@ class RadarSettingsLayoutMici(NavScroller):
         return
       v = max(RADAR_OFFSET_MIN, min(RADAR_OFFSET_MAX, v))
       try:
-        self._params.put(NAPParamKeys.RADAR_OFFSET, v)
+        self._params.put(NAPParamKeys.RADAR_OFFSET, v, block=True)
       except Exception:
         return
       btn.set_value(self._radar_offset_label())
@@ -234,7 +213,7 @@ class RadarSettingsLayoutMici(NavScroller):
     def on_confirm(text: str) -> None:
       vin = "".join(ch for ch in (text or "").upper() if ch.isalnum())
       try:
-        self._params.put(NAPParamKeys.RADAR_DONOR_VIN, vin if len(vin) == 17 else "")
+        self._params.put(NAPParamKeys.RADAR_DONOR_VIN, vin if len(vin) == 17 else "", block=True)
       except Exception:
         return
       btn.set_value(self._radar_vin_label())

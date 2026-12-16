@@ -39,6 +39,39 @@ FOLLOW_DISTANCE_MIN = 1
 FOLLOW_DISTANCE_MAX = 7
 # Gap each setting holds; 1 leaves it to the driving model (see long_mpc.NAP_T_FOLLOW).
 FOLLOW_DISTANCE_SECONDS = {2: 2.0, 3: 2.2, 4: 2.4, 5: 2.6, 6: 2.8, 7: 3.0}
+FOLLOW_DISTANCE_KEY = "NAPFollowDistance"
+FOLLOW_DISTANCE_DEFAULT = 1
+
+
+def get_follow_distance(params) -> int | None:
+  """The stored follow distance, or None when it is out of range (the planner then uses the personality)."""
+  value = params.get(FOLLOW_DISTANCE_KEY, return_default=True)
+  return value if isinstance(value, int) and FOLLOW_DISTANCE_MIN <= value <= FOLLOW_DISTANCE_MAX else None
+
+
+def follow_distance_label(value: int | None) -> str:
+  if value is None:
+    return "personality"
+  if value == FOLLOW_DISTANCE_MIN:
+    return f"{value} (model)"
+  return f"{value} ({FOLLOW_DISTANCE_SECONDS[value]:.1f} s)"
+
+
+def step_follow_distance(params) -> int:
+  """One tap of the comma 4 button: 1..7, wrapping 7 -> 1. Returns the value stored.
+
+  Blocking write: a queued one is still in flight when the button redraws and
+  when the next tap reads it, so both saw the old value. The label then
+  trailed a tap behind -- "1 (model)" on screen with 2 stored -- and each tap
+  stepped from a stale value.
+  """
+  current = get_follow_distance(params)
+  if current is None:
+    nxt = FOLLOW_DISTANCE_DEFAULT  # recover to the default gap, not straight to the tightest one
+  else:
+    nxt = FOLLOW_DISTANCE_MIN if current >= FOLLOW_DISTANCE_MAX else current + 1
+  params.put(FOLLOW_DISTANCE_KEY, nxt, block=True)
+  return nxt
 
 # Radar lateral offset bounds (meters). Added to radar yRel in
 # radar_interface.py. Negative = shift toward left; positive = toward right.
