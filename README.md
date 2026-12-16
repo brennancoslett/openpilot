@@ -1,83 +1,111 @@
 <div align="center" style="text-align: center;">
 
-<h1>openpilot</h1>
+<h1>NAPalm</h1>
 
 <p>
-  <b>openpilot is an operating system for robotics.</b>
+  <b>NotAutopilot, now with C4.</b>
   <br>
-  Currently, it upgrades the driver assistance system in 325+ supported cars.
+  Pre-Autopilot Tesla Model S support on openpilot 1.0, for the comma 4.
 </p>
 
-<h3>
-  <a href="https://docs.comma.ai">Docs</a>
-  <span> · </span>
-  <a href="https://docs.comma.ai/contributing/roadmap/">Roadmap</a>
-  <span> · </span>
-  <a href="https://github.com/commaai/openpilot/blob/master/docs/CONTRIBUTING.md">Contribute</a>
-  <span> · </span>
-  <a href="https://discord.comma.ai">Community</a>
-  <span> · </span>
-  <a href="https://comma.ai/shop">Try it on a comma four</a>
-</h3>
+Install: `https://installer.comma.ai/brennancoslett/napalm-dev`
 
-Quick start: `bash <(curl -fsSL openpilot.comma.ai)`
-
-[![openpilot tests](https://github.com/commaai/openpilot/actions/workflows/tests.yaml/badge.svg)](https://github.com/commaai/openpilot/actions/workflows/tests.yaml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![X Follow](https://img.shields.io/twitter/follow/comma_ai)](https://x.com/comma_ai)
-[![Discord](https://img.shields.io/discord/469524606043160576)](https://discord.comma.ai)
 
 </div>
 
-<table>
-  <tr>
-    <td><a href="https://youtu.be/NmBfgOanCyk" title="Video By Greer Viau"><img src="https://github.com/commaai/openpilot/assets/8762862/2f7112ae-f748-4f39-b617-fabd689c3772"></a></td>
-    <td><a href="https://youtu.be/VHKyqZ7t8Gw" title="Video By Logan LeGrand"><img src="https://github.com/commaai/openpilot/assets/8762862/92351544-2833-40d7-9e0b-7ef7ae37ec4c"></a></td>
-    <td><a href="https://youtu.be/SUIZYzxtMQs" title="A drive to Taco Bell"><img src="https://github.com/commaai/openpilot/assets/8762862/05ceefc5-2628-439c-a9b2-89ce77dc6f63"></a></td>
-  </tr>
-</table>
+---
 
+## What is NAPalm?
 
-## Using openpilot in a car
+NAPalm is a personal fork of [NotAutopilot](https://github.com/NotAutopilot/openpilot) (NAP), the openpilot fork that brings lane keeping and adaptive cruise to 2012–2014 pre-Autopilot Tesla Model S. It carries NAP's pre-AP stack onto [openpilot 1.0](https://github.com/commaai/openpilot) and adds:
 
-To use openpilot in a car, you need four things:
-1. **Supported Device:** a comma four, available at [comma.ai/shop/comma-four](https://comma.ai/shop/comma-four).
-2. **Software:** The setup procedure for the comma four allows users to enter a URL for custom software. Use the URL `openpilot.comma.ai` to install the release version.
-3. **Supported Car:** Ensure that you have one of [the 325+ supported cars](docs/CARS.md).
-4. **Car Harness:** You will also need a [car harness](https://comma.ai/shop/car-harness) to connect your comma four to your car.
+- **comma 4 support** — the NAP settings and onroad UI on the comma 4's interface.
+- **Stalk-spam cruise** — openpilot speed control with no pedal hardware, by driving the car's stock cruise through the cruise stalk.
+- A set of pedal-mode, stalk and UI changes, listed below.
 
-We have detailed instructions for [how to install the harness and device in a car](https://comma.ai/setup). Note that it's possible to run openpilot on [other hardware](https://blog.comma.ai/self-driving-car-for-free/), although it's not plug-and-play.
+It is not an official NAP release. For NAP itself, see the [NAP Discord](https://discord.gg/notautopilot); for things specific to this fork, open an issue here.
 
+> **Status:** development branch. The 1.0 port and stalk-spam cruise are being road-tested on one car (comma 4, pre-AP Model S with a Comma Pedal fitted). Expect rough edges; read the limitations below before driving.
 
-### Branches
+## Branches
 
-Running `master` and other branches directly is supported, but it's recommended to run one of the following prebuilt branches:
+| Branch | Purpose |
+|---|---|
+| `napalm-dev` | Current development. What the installer link above installs. |
+| `napalm-release` | Road-tested releases (planned). |
 
-| comma four branch      | comma 3X branch        | URL                                    | description                                                                         |
-|------------------------|------------------------|----------------------------------------|-------------------------------------------------------------------------------------|
-| `release-mici`         | `release-tizi`         | openpilot.comma.ai                     | This is openpilot's release branch.                                                 |
-| `release-mici-staging` | `release-tizi-staging` | openpilot-test.comma.ai                | This is the staging branch for releases. Use it to get new releases slightly early. |
-| `nightly`              | `nightly`              | openpilot-nightly.comma.ai             | This is the bleeding edge development branch. Do not expect this to be stable.      |
-| `nightly-dev`          | `nightly-dev`          | installer.comma.ai/commaai/nightly-dev | Same as nightly, but includes experimental development features for some cars.      |
+Branches mirror NAP's `nap-*` names. The car code lives in the [opendbc fork](https://github.com/brennancoslett/opendbc), on the branch of the same name, and is pulled in as the `opendbc_repo` submodule.
 
-For [chestnut](https://comma.ai/shop/chestnut), use the following installer URLs:
+## Cruise modes
 
-| branch                       | URL                                                        | description                                                                         |
-|------------------------------|------------------------------------------------------------|-------------------------------------------------------------------------------------|
-| `nightly-chestnut`           | installer.comma.ai/commaai/nightly-chestnut                | This is the bleeding edge development branch. Do not expect this to be stable.      |
-| `nightly-chestnut-dev`       | installer.comma.ai/commaai/nightly-chestnut-dev            | Same as nightly, but includes experimental development features for some cars.      |
+**Settings → NAP → cruise mode** picks how speed is controlled. It is changeable only while parked, and a change takes effect after a reboot: on the comma 4 you tap through the options, and a reboot is offered once when you leave the panel.
 
-## To start developing openpilot
+| Mode | What controls speed | Hardware |
+|---|---|---|
+| **stock CC** | The car's own cruise control. openpilot steers. | None |
+| **stalk spam** | openpilot, by spoofing cruise-stalk presses to move the stock cruise set speed. | None |
+| **pedal** | openpilot, directly, through a Comma Pedal interceptor. | Comma Pedal |
 
-openpilot is developed by [comma](https://comma.ai/) and by users like you. We welcome both pull requests and issues on [GitHub](https://github.com/commaai/openpilot).
+### Stalk spam (no-pedal ACC)
 
-* Join the [community Discord](https://discord.comma.ai)
-* Check out [the contributing docs](docs/CONTRIBUTING.md)
-* Check out the [openpilot tools](tools/)
-* Code documentation lives at [docs.comma.ai](https://docs.comma.ai)
-* Information about running openpilot lives on the [community wiki](https://github.com/commaai/openpilot/wiki)
+openpilot plans speed as usual, and the car's stock cruise is walked toward that plan one stalk press at a time, never above the set speed you chose.
 
-Want to get paid to work on openpilot? [comma is hiring](https://comma.ai/jobs#open-positions) and offers lots of [bounties](https://comma.ai/bounties) for external contributors.
+- **Slowing is regen only.** Stock cruise has no friction brakes. When openpilot needs to slow harder than regen can, it cancels stock cruise and shows **"Regen Limit Reached — Press Brake to Slow Down"** (the same prompt as pedal mode). **You are the brakes**, and it cannot stop for a stopped car.
+- **Stock cruise needs about 18 mph.** Below that, it drops to lateral only.
+- **Panda safety** allows only the cruise-stalk values that are valid, permits the speed presses only in this mode, and limits them to one every 300 ms.
+- If stock cruise does not come up, or the car drops it, openpilot drops speed control too (keeping steering) and plays the cruise-disabled prompt, so the screen never shows speed control that nothing is running.
+- **Trying it with a pedal fitted:** pick *stalk spam* and reboot. openpilot never asks the pedal for control in this mode, so the pedal times out and passes your foot straight through. No unplugging needed; pick *pedal* and reboot to go back.
+
+### Stalk gestures
+
+These apply in pedal and stalk-spam modes.
+
+| Gesture | Effect |
+|---|---|
+| Pull once | Steering only |
+| Pull twice (quickly) | Steering and speed, set to the current speed |
+| Pull three times | Resume the last set speed |
+| Pull four times | Set the map speed limit plus your offset |
+| Push forward | Cancel everything |
+| Stalk up / down | Raise / lower the set speed (1 or 5 mph) |
+
+## What else differs from NAP
+
+**openpilot 1.0 base**
+- The new driving model and planner. The model chooses its own following gap, so **follow distance** now means: **1** (default) keeps the model's gap, about 2 s; **2–7** hold at least 2.0–3.0 s.
+- The cruise stalk's distance dial changes the setting only when you actually turn it. Before, the start of a drive could reset it.
+
+**comma 4 UI**
+- NAP settings panel, including the cruise-mode selector and a follow-distance button.
+- The MCU's map speed limit shown as a sign in the top right; the confidence ball stops below it.
+- The MAX box is pinned, and the driver-monitoring icon moved to make room.
+
+**Pedal mode**
+- Pedal tuning: commands bounded to the calibrated regen floor, overrides ending at the calibrated neutral, and the zero-torque point seeded from calibration.
+- Speed planning stays inside the pre-AP regen envelope, and the brake prompt comes from the closing distance to the lead, not just the plan.
+- A brisker launch when resuming from a stop.
+
+**Stock cruise and stalk**
+- Pre-AP `DI_state` field decode fixed.
+- Driver gas override detected while stock cruise is engaged.
+- The MAX box holds steady while a burst of stalk pulls resolves.
+
+**Chimes**
+- Green-light and lead-departure chimes, ported from [sunnypilot](https://github.com/sunnypilot/sunnypilot).
+
+**Developer tools**
+- `tools/nap/office_replay.py` replays a recorded drive into the onroad UI on the device, for bench testing with no car. Prepare frames on a PC with `tools/nap/office_prep.sh`.
+
+## Known limitations
+
+- Stalk-spam cruise is regen only, needs about 18 mph, and cannot stop the car; see above.
+- Steering-only with your foot on the accelerator shows the grey "overriding" state in pedal and stalk-spam modes.
+- Tested on the comma 4 only. The comma 3X settings UI is updated but untested.
+
+## Credits
+
+[NotAutopilot](https://github.com/NotAutopilot/openpilot), which this fork builds on, and its lineage: [Tinkla](https://tinkla.us/t/index) and [xnor-tech's openpilot](https://github.com/xnor-tech/openpilot). [sunnypilot](https://github.com/sunnypilot/sunnypilot) for the green-light and lead-departure chimes. [comma.ai](https://comma.ai) for openpilot and the comma 4.
 
 ## Safety and Testing
 
