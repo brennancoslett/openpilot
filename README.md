@@ -51,7 +51,7 @@ Branches mirror NAP's `nap-*` names. The car code lives in the [opendbc fork](ht
 
 openpilot plans speed as usual, and the car's stock cruise is walked toward that plan one stalk press at a time, never above the set speed you chose.
 
-- **Slowing is regen only.** Stock cruise has no friction brakes. When openpilot needs to slow harder than regen can, it cancels stock cruise and shows **"Regen Limit Reached — Press Brake to Slow Down"** (the same prompt as pedal mode). **You are the brakes**, and it cannot stop for a stopped car.
+- **Slowing is regen only.** Stock cruise has no friction brakes, and on its own it slows the car at most about 0.65 m/s². When openpilot needs more than that, it first drops the set speed by 5 mph and gives the car a moment to respond. If the car still isn't slowing enough, it cancels stock cruise, which lets the car coast on full regen, and shows **"Regen Limit Reached — Press Brake to Slow Down"** (the same prompt as pedal mode). **You are the brakes**, and it cannot stop for a stopped car.
 - **Stock cruise needs about 18 mph.** Below that, it drops to lateral only.
 - **Panda safety** allows only the cruise-stalk values that are valid, permits the speed presses only in this mode, and limits them to one every 300 ms.
 - If stock cruise does not come up, or the car drops it, openpilot drops speed control too (keeping steering) and plays the cruise-disabled prompt, so the screen never shows speed control that nothing is running.
@@ -75,9 +75,10 @@ These apply in pedal and stalk-spam modes.
 **openpilot 1.0 base**
 - The new driving model and planner. The model chooses its own following gap, so **follow distance** now means: **1** (default) keeps the model's gap, about 2 s; **2–7** hold at least 2.0–3.0 s.
 - The cruise stalk's distance dial changes the setting only when you actually turn it. Before, the start of a drive could reset it.
+- **Dynamic Experimental Control** (Settings → NAP, on by default). The 1.0 model's own speed plan takes over only when it's needed: a stop or slowdown it predicts ahead, standing still, or a forward-collision warning. The rest of the time the cruise planner holds your set speed. Turn it off and the model is always part of the speed plan; it often slows early and holds below the set speed on open road.
 
 **comma 4 UI**
-- NAP settings panel, including the cruise-mode selector and a follow-distance button.
+- NAP settings panel, including the cruise-mode selector and a follow-distance button. The button saves the value it shows; before, it ran one tap behind, so it could show 1 while 2 was saved.
 - The MCU's map speed limit shown as a sign in the top right; the confidence ball stops below it.
 - The MAX box is pinned, and the driver-monitoring icon moved to make room.
 
@@ -85,11 +86,14 @@ These apply in pedal and stalk-spam modes.
 - Pedal tuning: commands bounded to the calibrated regen floor, overrides ending at the calibrated neutral, and the zero-torque point seeded from calibration.
 - Speed planning stays inside the pre-AP regen envelope, and the brake prompt comes from the closing distance to the lead, not just the plan.
 - A brisker launch when resuming from a stop.
+- **Resume After Stop** (Settings → NAP, off by default). After you brake to a stop, releasing the brake resumes your last set speed, with no stalk pull needed.
+- The brake prompt uses the car's current regen limit, read from CAN, so it comes earlier when regen is reduced (for example, with a cold battery).
 
 **Stock cruise and stalk**
 - Pre-AP `DI_state` field decode fixed.
 - Driver gas override detected while stock cruise is engaged.
 - The MAX box holds steady while a burst of stalk pulls resolves.
+- The four-pull alert shows the set speed you actually get.
 
 **Chimes**
 - Green-light and lead-departure chimes, ported from [sunnypilot](https://github.com/sunnypilot/sunnypilot).
@@ -100,6 +104,7 @@ These apply in pedal and stalk-spam modes.
 ## Known limitations
 
 - Stalk-spam cruise is regen only, needs about 18 mph, and cannot stop the car; see above.
+- The 1.0 driving model can cut toward the inside of tight right-hand turns and on-ramps. Be ready to take over there.
 - Steering-only with your foot on the accelerator shows the grey "overriding" state in pedal and stalk-spam modes.
 - Tested on the comma 4 only. The comma 3X settings UI is updated but untested.
 
