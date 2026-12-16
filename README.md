@@ -8,7 +8,9 @@
   Pre-Autopilot Tesla Model S support on openpilot 1.0, for the comma 4.
 </p>
 
-Install: `https://installer.comma.ai/brennancoslett/napalm-dev`
+Install: `https://installer.comma.ai/brennancoslett/napalm-release`
+
+Development builds: `https://installer.comma.ai/brennancoslett/napalm-dev`
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -26,14 +28,14 @@ NAPalm is a personal fork of [NotAutopilot](https://github.com/NotAutopilot/open
 
 It is not an official NAP release. For NAP itself, see the [NAP Discord](https://discord.gg/notautopilot); for things specific to this fork, open an issue here.
 
-> **Status:** development branch. The 1.0 port and stalk-spam cruise are being road-tested on one car (comma 4, pre-AP Model S with a Comma Pedal fitted). Expect rough edges; read the limitations below before driving.
+> **Status:** early. The 1.0 port and stalk-spam cruise are being road-tested on one car (comma 4, pre-AP Model S with a Comma Pedal fitted). Expect rough edges; read the limitations below before driving.
 
 ## Branches
 
 | Branch | Purpose |
 |---|---|
-| `napalm-dev` | Current development. What the installer link above installs. |
-| `napalm-release` | Road-tested releases (planned). |
+| `napalm-release` | Road-tested releases. What the main installer link above installs. |
+| `napalm-dev` | Current development. Newest changes, less tested. |
 
 Branches mirror NAP's `nap-*` names. The car code lives in the [opendbc fork](https://github.com/brennancoslett/opendbc), on the branch of the same name, and is pulled in as the `opendbc_repo` submodule.
 
