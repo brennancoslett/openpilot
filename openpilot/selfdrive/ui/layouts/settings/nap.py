@@ -132,6 +132,13 @@ class NAPLayout(Widget):
       "Reduces acceleration authority when close to a lead car to prevent overshoot. Full accel on open road or when closing a large gap.",
     )
 
+    self._add_toggle(
+      NAPParamKeys.DYNAMIC_EXPERIMENTAL,
+      "Dynamic Experimental Control",
+      "Holds the set speed like ACC and hands control to the driving model only for stops, slowdowns it sees ahead, " +
+      "and standstill. Off, the model can hold the car below the set speed at any time.",
+    )
+
     follow_dist = self._params.get(NAPParamKeys.FOLLOW_DISTANCE, return_default=True)
     self._follow_buttons = multiple_button_item(
       "Follow Distance",
@@ -142,6 +149,13 @@ class NAPLayout(Widget):
       callback=self._on_follow_distance,
     )
     self._main_items.append(self._follow_buttons)
+
+    self._add_toggle(
+      NAPParamKeys.AUTO_RESUME,
+      "Resume After Stop",
+      "Pedal mode: when the brake has taken over speed control and you release it with the car stopped, " +
+      "openpilot resumes at the speed that was set. Released while moving, it stays steering only.",
+    )
 
     # ── Section 2: Pedal Hardware ──
     self._main_items.append(section_header_item("Pedal Hardware"))

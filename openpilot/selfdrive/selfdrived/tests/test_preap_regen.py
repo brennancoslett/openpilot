@@ -298,3 +298,28 @@ class TestNoPedalHandoffPrompt:
     p.update(True, -1.0)
     held = sum(p.update(False, -1.0) for _ in range(NO_PEDAL_HANDOFF_PROMPT_MAX * 2))
     assert held == NO_PEDAL_HANDOFF_PROMPT_MAX - 1
+
+
+def test_measured_cap_raises_the_floor_at_speed():
+  # 27 kW, cold battery, 65 mph: regen gives only about -0.69 m/s^2.
+  # A -1.0 plan fits the fixed envelope but not what the car can do now.
+  check = RegenDemandCheck()
+  for _ in range(REGEN_DEMAND_EVIDENCE_COUNT):
+    fired = check.update(pedal_long_active=True, brake_pressed=False, a_target=-1.0,
+                         v_ego=29.0, lead=None, regen_cap_kw=27.0)
+  assert fired
+
+
+def test_unknown_cap_keeps_the_fixed_envelope():
+  check = RegenDemandCheck()
+  for _ in range(3 * REGEN_DEMAND_EVIDENCE_COUNT):
+    assert not check.update(pedal_long_active=True, brake_pressed=False, a_target=-1.0,
+                            v_ego=29.0, lead=None, regen_cap_kw=0.0)
+
+
+def test_measured_cap_never_lowers_the_floor_below_the_envelope():
+  # 60 kW at 10 m/s works out stronger than -1.5; the envelope still rules.
+  check = RegenDemandCheck()
+  for _ in range(3 * REGEN_DEMAND_EVIDENCE_COUNT):
+    assert not check.update(pedal_long_active=True, brake_pressed=False, a_target=-1.6,
+                            v_ego=10.0, lead=None, regen_cap_kw=60.0)

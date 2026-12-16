@@ -281,6 +281,7 @@ class SelfdriveD:
           a_target=float(self.sm['longitudinalPlan'].aTarget),
           v_ego=CS.vEgo,
           lead=self.sm['radarState'].leadOne,
+          regen_cap_kw=float(getattr(CS, 'regenPowerLimit', 0.0)),
         )
         # No-pedal ACC: its braking hand-off asks for the same thing.
         handoff_prompt = self.preap_handoff_prompt.update(

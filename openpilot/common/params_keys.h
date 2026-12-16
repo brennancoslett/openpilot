@@ -150,6 +150,8 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"NAPAlwaysShowMaxSpeed", {PERSISTENT, BOOL}},
     {"NAPBrakeFactor", {PERSISTENT, FLOAT, "1.0"}},
     {"NAPFollowDistance", {PERSISTENT, INT, "1"}},
+    {"NAPAutoResume", {PERSISTENT, BOOL}},
+    {"DynamicExperimentalControl", {PERSISTENT, BOOL, "1"}},
     {"NAPForcePreAP", {PERSISTENT, BOOL, "1"}},
     {"NAPiBoosterEnabled", {PERSISTENT, BOOL}},
     {"NAPPedalCalibDone", {PERSISTENT, BOOL}},

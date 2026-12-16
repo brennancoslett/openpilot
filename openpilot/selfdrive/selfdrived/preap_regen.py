@@ -25,6 +25,7 @@ from typing import NamedTuple
 
 from openpilot.common.realtime import DT_CTRL
 from opendbc.car.tesla.preap.interface import get_preap_accel_limits
+from opendbc.car.tesla.preap.regen_cap import regen_decel_limit
 
 # Evidence accumulates in a saturating up/down counter so a single MPC sample
 # cannot flash a driver prompt, while brief dropouts do not restart the clock.
@@ -102,12 +103,19 @@ class RegenDemandCheck:
     self.evidence_updates = 0
 
   def update(self, *, pedal_long_active: bool, brake_pressed: bool,
-             a_target: float, v_ego: float, lead=None) -> bool:
+             a_target: float, v_ego: float, lead=None, regen_cap_kw: float = 0.0) -> bool:
     if not pedal_long_active or brake_pressed or not math.isfinite(a_target):
       self.reset()
       return False
 
     accel_floor, _ = get_preap_accel_limits(v_ego)
+    # The fixed envelope is what full regen gives at town speeds. The measured
+    # power cap says what it gives now: less at speed (power, not force, is
+    # what is limited) and much less on a cold battery. Never stronger than
+    # the envelope, since that is all the actuator is ever asked for.
+    measured_floor = regen_decel_limit(v_ego, regen_cap_kw)
+    if measured_floor is not None:
+      accel_floor = max(accel_floor, measured_floor)
     demand = min(a_target, required_lead_decel(v_ego, lead))
 
     if self.active:

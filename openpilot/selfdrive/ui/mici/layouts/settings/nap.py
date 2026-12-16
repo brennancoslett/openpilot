@@ -279,10 +279,16 @@ class NAPLayoutMici(NavScroller):
     long_mode.set_enabled(ui_state.is_offroad)
 
     adaptive_accel = BigParamControl("adaptive accel limits", NAPParamKeys.ADAPTIVE_ACCEL)
+    # The planner re-reads it every second: applies mid-drive, no reboot.
+    dynamic_experimental = BigParamControl("dynamic experimental", NAPParamKeys.DYNAMIC_EXPERIMENTAL)
 
     # The planner re-reads NAPFollowDistance every second, so this applies
     # mid-drive without a reboot.
     follow_distance = FollowDistanceButton()
+
+    # Pedal mode: releasing the brake at a stop resumes the set speed. Read
+    # live by carstate, so no reboot.
+    auto_resume = BigParamControl("resume after stop", NAPParamKeys.AUTO_RESUME)
 
     # ── Pedal hardware ───────────────────────────────
     # default_value=2 matches NAPPedalCanBus declared default in params_keys.h
@@ -357,7 +363,9 @@ class NAPLayoutMici(NavScroller):
     self._scroller.add_widgets([
       long_mode,
       adaptive_accel,
+      dynamic_experimental,
       follow_distance,
+      auto_resume,
       pedal_can_bus,
       pedal_calib_status,
       calibrate_pedal_btn,
