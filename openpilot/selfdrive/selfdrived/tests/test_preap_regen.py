@@ -269,3 +269,32 @@ def test_lead_inside_the_stop_distance_stays_finite():
 def test_unusable_radar_values_are_ignored():
   assert required_lead_decel(15.0, _lead(d_rel=float("nan"), v_lead=0.0)) == 0.0
   assert required_lead_decel(15.0, _lead(d_rel=20.0, v_lead=float("inf"))) == 0.0
+
+
+class TestNoPedalHandoffPrompt:
+  """No-pedal ACC's braking hand-off reuses the pedal-mode brake prompt."""
+
+  def test_edge_raises_the_prompt_and_it_is_held(self):
+    from openpilot.selfdrive.selfdrived.preap_regen import NoPedalHandoffPrompt, NO_PEDAL_HANDOFF_PROMPT_MIN
+    p = NoPedalHandoffPrompt()
+    assert not p.update(False, -1.0)
+    assert p.update(True, -1.0)
+    # held through the minimum even if the plan relaxes straight away
+    assert all(p.update(False, 0.0) for _ in range(NO_PEDAL_HANDOFF_PROMPT_MIN - 1))
+
+  def test_clears_once_the_plan_stops_asking_to_slow(self):
+    from openpilot.selfdrive.selfdrived.preap_regen import NoPedalHandoffPrompt, NO_PEDAL_HANDOFF_PROMPT_MIN
+    p = NoPedalHandoffPrompt()
+    p.update(True, -1.0)
+    for _ in range(NO_PEDAL_HANDOFF_PROMPT_MIN + 5):
+      p.update(False, -1.0)
+    assert p.update(False, -1.0)
+    assert not p.update(False, 0.0)
+    assert not p.update(False, -1.0)
+
+  def test_times_out_while_the_plan_still_wants_decel(self):
+    from openpilot.selfdrive.selfdrived.preap_regen import NoPedalHandoffPrompt, NO_PEDAL_HANDOFF_PROMPT_MAX
+    p = NoPedalHandoffPrompt()
+    p.update(True, -1.0)
+    held = sum(p.update(False, -1.0) for _ in range(NO_PEDAL_HANDOFF_PROMPT_MAX * 2))
+    assert held == NO_PEDAL_HANDOFF_PROMPT_MAX - 1

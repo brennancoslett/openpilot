@@ -21,8 +21,8 @@ from openpilot.selfdrive.ui.layouts.settings.nap_content import (
   FLASH_EPAS_INSTRUCTIONS, PEDAL_CAN_BUS_VALUES,
   RADAR_OFFSET_MAX, RADAR_OFFSET_MIN,
   RESTORE_EPAS_INSTRUCTIONS,
-  acknowledgments_html, find_preset_index,
-  pedal_calibration_entry_enabled,
+  acknowledgments_html, find_preset_index, get_long_mode,
+  pedal_calibration_entry_enabled, set_long_mode,
 )
 from opendbc.car.tesla.preap.nap_params import NAPParamKeys, DEFAULTS
 from openpilot.selfdrive.ui.radar.radar_view import RadarMonitorDialog
@@ -108,34 +108,23 @@ class NAPLayout(Widget):
     # ── Section 1: Longitudinal Control ──
     self._main_items.append(section_header_item("Longitudinal Control"))
 
-    self._add_toggle(
-      NAPParamKeys.PEDAL_ENABLED,
-      "Pedal Interceptor",
-      "Enable Comma Pedal hardware for direct throttle control. Requires reboot.",
-      enabled=ui_state.is_offroad,
-      needs_reboot=True,
+    # One selector for the three ways speed can be controlled. The mode the car
+    # is running is the one read at boot, so the reboot prompt is only offered
+    # when the selection actually differs from it.
+    self._boot_long_mode = get_long_mode(self._params)
+    self._long_mode_buttons = multiple_button_item(
+      "Speed Control",
+      "Stock CC: the car's cruise holds speed, openpilot steers. " +
+      "Stalk Spam: openpilot sets the stock cruise speed by spoofing the cruise stalk, with no extra hardware -- " +
+      "slowing is regen only and the stock cruise needs about 18 mph, so you are the brakes. " +
+      "Pedal: a Comma Pedal interceptor gives openpilot direct throttle. Requires reboot.",
+      buttons=["Stock CC", "Stalk Spam", "Pedal"],
+      button_width=230,
+      selected_index=self._boot_long_mode,
+      callback=self._on_long_mode,
     )
-
-    # Read at fingerprint time, so it needs a reboot to take effect -- offroad-
-    # gate it and offer the reboot popup, like the pedal/radar toggles.
-    self._add_toggle(
-      NAPParamKeys.NO_PEDAL_ACC,
-      "No-pedal ACC",
-      "Follow openpilot's planned speed by nudging the stock cruise set speed, with no pedal hardware. " +
-      "Slowing is regen only, with no friction braking, and the stock cruise needs about 18 mph -- you are the brakes. " +
-      "Ignored when the pedal interceptor is enabled. Requires reboot.",
-      enabled=ui_state.is_offroad,
-      needs_reboot=True,
-    )
-
-    # Not offroad-gated and no reboot needed: car_events.py reads this on the
-    # hand-off edge itself, so it takes effect on the next hand-off.
-    self._add_toggle(
-      NAPParamKeys.NO_PEDAL_ACC_BRAKE_CHIME,
-      "No-pedal ACC Brake Chime",
-      "Play a distinct \"Brake -- ACC can't slow\" alert when No-pedal ACC hands braking back to you, " +
-      "instead of the ordinary disengage beep. No effect unless No-pedal ACC is enabled.",
-    )
+    self._long_mode_buttons.action_item.set_enabled(ui_state.is_offroad)
+    self._main_items.append(self._long_mode_buttons)
 
     self._add_toggle(
       NAPParamKeys.ADAPTIVE_ACCEL,
@@ -415,6 +404,11 @@ class NAPLayout(Widget):
 
   # ── Multiple-button callbacks ──
 
+  def _on_long_mode(self, index: int):
+    set_long_mode(self._params, index)
+    if index != self._boot_long_mode and ui_state.is_offroad():
+      self._show_reboot_modal()
+
   def _on_follow_distance(self, index: int):
     self._params.put(NAPParamKeys.FOLLOW_DISTANCE, index + 1)
 
@@ -670,6 +664,7 @@ class NAPLayout(Widget):
       item.action_item.set_state(self._params.get_bool(key))
 
     # Refresh multiple-button selections
+    self._long_mode_buttons.action_item.set_selected_button(get_long_mode(self._params))
     follow_dist = self._params.get(NAPParamKeys.FOLLOW_DISTANCE, return_default=True)
     self._follow_buttons.action_item.set_selected_button(
       max(0, min(6, follow_dist - 1)))

@@ -11,6 +11,29 @@ from openpilot.system.ui.lib.multilang import tr_noop
 BRAKE_FACTOR_PRESETS = [0.5, 1.0, 1.5, 2.0]
 PEDAL_CAN_BUS_VALUES = [0, 2]
 
+# Longitudinal mode: one choice, stored in the two params opendbc already reads
+# (nap_conf.use_pedal / nap_conf.no_pedal_acc), so the car side is unchanged.
+# Both are read at fingerprint time, so a change needs a reboot.
+LONG_MODE_STOCK = 0  # stock cruise; openpilot steers only
+LONG_MODE_STALK = 1  # no-pedal ACC: openpilot sets speed by spoofing the cruise stalk
+LONG_MODE_PEDAL = 2  # Comma Pedal interceptor
+
+
+def get_long_mode(params) -> int:
+  # The pedal wins when both are set, as it does at runtime.
+  if params.get_bool("NAPPedalEnabled"):
+    return LONG_MODE_PEDAL
+  if params.get_bool("NAPNoPedalACCEnabled"):
+    return LONG_MODE_STALK
+  return LONG_MODE_STOCK
+
+
+def set_long_mode(params, mode: int) -> None:
+  # Blocking writes: the panel reads the mode back when it is closed, and a
+  # queued write could still be in flight then.
+  params.put_bool("NAPPedalEnabled", mode == LONG_MODE_PEDAL, block=True)
+  params.put_bool("NAPNoPedalACCEnabled", mode == LONG_MODE_STALK, block=True)
+
 # Follow distance is a 1..7 enum; values match the tap-spoof step on the stalk.
 FOLLOW_DISTANCE_MIN = 1
 FOLLOW_DISTANCE_MAX = 7

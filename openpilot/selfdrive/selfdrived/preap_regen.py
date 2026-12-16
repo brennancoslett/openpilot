@@ -129,3 +129,33 @@ class RegenDemandCheck:
       self.evidence_updates = max(self.evidence_updates - 1, 0)
     self.active = self.evidence_updates >= REGEN_DEMAND_EVIDENCE_COUNT
     return self.active
+
+
+# No-pedal ACC hands braking to the driver with a single CANCEL edge (the stock
+# CC has no friction brakes to ask for). It shares the pedal-mode "regen limit,
+# press brake" prompt rather than a sound of its own, held long enough to read
+# and dropped once the plan stops asking to slow.
+NO_PEDAL_HANDOFF_PROMPT_MIN = int(0.5 / DT_CTRL)
+NO_PEDAL_HANDOFF_PROMPT_MAX = int(3.0 / DT_CTRL)
+NO_PEDAL_HANDOFF_CLEAR_ACCEL = -0.3  # m/s²
+
+
+class NoPedalHandoffPrompt:
+  """Holds the brake prompt for a while after a no-pedal ACC braking hand-off."""
+
+  def __init__(self):
+    self.frames_left = 0
+    self.elapsed = 0
+
+  def update(self, handoff_edge: bool, a_target: float) -> bool:
+    if handoff_edge:
+      self.frames_left = NO_PEDAL_HANDOFF_PROMPT_MAX
+      self.elapsed = 0
+    if self.frames_left <= 0:
+      return False
+    self.frames_left -= 1
+    self.elapsed += 1
+    if self.elapsed > NO_PEDAL_HANDOFF_PROMPT_MIN and a_target > NO_PEDAL_HANDOFF_CLEAR_ACCEL:
+      self.frames_left = 0
+      return False
+    return True

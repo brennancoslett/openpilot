@@ -21,7 +21,7 @@ from openpilot.selfdrive.locationd.helpers import PoseCalibrator, Pose
 from openpilot.selfdrive.selfdrived.events import Events, ET
 from openpilot.selfdrive.selfdrived.green_light import GreenLightHelper
 from openpilot.selfdrive.selfdrived.helpers import ExcessiveActuationCheck
-from openpilot.selfdrive.selfdrived.preap_regen import PreAPChimeState, RegenDemandCheck, update_preap_chimes
+from openpilot.selfdrive.selfdrived.preap_regen import NoPedalHandoffPrompt, PreAPChimeState, RegenDemandCheck, update_preap_chimes
 from openpilot.selfdrive.selfdrived.state import StateMachine
 from openpilot.selfdrive.selfdrived.alertmanager import AlertManager, set_offroad_alert
 
@@ -137,6 +137,7 @@ class SelfdriveD:
     self.rk = Ratekeeper(100, print_delay_threshold=None)
     self.prev_preap_chimes = PreAPChimeState()
     self.preap_regen_demand = RegenDemandCheck()
+    self.preap_handoff_prompt = NoPedalHandoffPrompt()
     self.green_light_helper = GreenLightHelper()
 
     # Determine startup event
@@ -281,7 +282,12 @@ class SelfdriveD:
           v_ego=CS.vEgo,
           lead=self.sm['radarState'].leadOne,
         )
-        if getattr(CS, 'pedalMaxRegen', False) or regen_demand_overflow:
+        # No-pedal ACC: its braking hand-off asks for the same thing.
+        handoff_prompt = self.preap_handoff_prompt.update(
+          bool(getattr(CS, 'noPedalAccBrakeHandoff', False)),
+          float(self.sm['longitudinalPlan'].aTarget),
+        )
+        if getattr(CS, 'pedalMaxRegen', False) or regen_demand_overflow or handoff_prompt:
           self.events.add(EventName.pedalMaxRegen)
       else:
         self.prev_preap_chimes = PreAPChimeState()

@@ -1121,18 +1121,6 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
       Priority.MID, VisualAlert.none, AudibleAlert.refuse, 2.0),
   },
 
-  # Distinct, urgent chime when no-pedal ACC hands braking to the driver (it
-  # CANCELed the stock CC for a decel it can't carry out -- no friction
-  # brakes). warningSoft is clearly different from the soft disengage beep.
-  # Mid size: 1.0 allows no subtitle on small alerts.
-  EventName.noPedalAccBrakeHandoff: {
-    ET.WARNING: Alert(
-      "Brake",
-      "ACC can't slow",
-      AlertStatus.userPrompt, AlertSize.mid,
-      Priority.HIGH, VisualAlert.none, AudibleAlert.warningSoft, 2.),
-  },
-
   # Green light / lead departure chimes fire while disengaged or lateral-only,
   # so they must be ET.PERMANENT (the only alert type active in the disabled state).
   EventName.greenLightChime: {

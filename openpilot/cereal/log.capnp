@@ -145,7 +145,7 @@ struct OnroadEvent @0xc4fa6047f024e718 {
     leadDepartChime @116;
     mapSpeedApplied @117;
     mapSpeedUnavailable @118;
-    noPedalAccBrakeHandoff @119;
+    noPedalAccBrakeHandoffDEPRECATED @119;
 
     lowBatteryDEPRECATED @40;
     soundsUnavailableDEPRECATED @47;

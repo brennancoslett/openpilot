@@ -9,7 +9,7 @@ from openpilot.common.params import Params
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.widgets.scroller import NavScroller
 from openpilot.selfdrive.ui.mici.widgets.big_multi_value_param import BigMultiValueParamToggle
-from openpilot.selfdrive.ui.mici.widgets.button import BigButton, BigParamControl
+from openpilot.selfdrive.ui.mici.widgets.button import BigButton, BigMultiToggle, BigParamControl
 from openpilot.selfdrive.ui.mici.widgets.dialog import BigConfirmationDialog, BigDialog, BigInputDialog
 from openpilot.selfdrive.ui.mici.layouts.settings.nap_script import launch_script, open_pedal_wizard
 from openpilot.selfdrive.ui.layouts.settings.nap_content import (
@@ -22,7 +22,9 @@ from openpilot.selfdrive.ui.layouts.settings.nap_content import (
   RADAR_OFFSET_MAX,
   RADAR_OFFSET_MIN,
   RESTORE_EPAS_INSTRUCTIONS,
+  get_long_mode,
   pedal_calibration_entry_enabled,
+  set_long_mode,
 )
 from openpilot.selfdrive.ui.radar.radar_view import RadarMonitorDialog
 from openpilot.selfdrive.ui.ui_state import ui_state
@@ -50,6 +52,31 @@ def _confirm_then_flash(slider_title: str, runner_title: str, instructions: str,
     launch_script(runner_title, instructions, module)
   icon = gui_app.texture("icons_mici/buttons/button_circle_red.png", 180, 180)
   gui_app.push_widget(BigConfirmationDialog(slider_title, icon, confirm, red=True))
+
+
+class LongModeToggle(BigMultiToggle):
+  """Stock CC / stalk spam / pedal, one tap per step.
+
+  Tapping through the options must not prompt for a reboot at every step, so
+  this only writes the params; the panel offers the reboot once, on the way
+  out, if the selection differs from the mode the car booted in.
+  """
+  OPTIONS = ["stock CC", "stalk spam", "pedal"]
+
+  def __init__(self):
+    super().__init__("cruise mode", self.OPTIONS, select_callback=self._on_select)
+    self._params = Params()
+    self.refresh()
+
+  def _on_select(self, value: str):
+    set_long_mode(self._params, self.OPTIONS.index(value))
+
+  def refresh(self):
+    self.set_value(self.OPTIONS[get_long_mode(self._params)])
+
+  def show_event(self):
+    super().show_event()
+    self.refresh()
 
 
 class FollowDistanceButton(BigButton):
@@ -245,21 +272,11 @@ class NAPLayoutMici(NavScroller):
     # while onroad.
 
     # ── Longitudinal control ─────────────────────────
-    pedal_enabled = BigParamControl("pedal interceptor", NAPParamKeys.PEDAL_ENABLED,
-                                     toggle_callback=_reboot_on_toggle)
-    pedal_enabled.set_enabled(ui_state.is_offroad)
-
-    # No-pedal ACC: stock-CC set-speed modulation via stalk spoof. Regen-only
-    # decel, works above ~18 mph only. Ignored when the pedal is enabled.
-    # Read at fingerprint time, so it needs a reboot -- offroad-gate it and
-    # offer the reboot popup, like the pedal/radar toggles.
-    no_pedal_acc = BigParamControl("no-pedal ACC", NAPParamKeys.NO_PEDAL_ACC,
-                                   toggle_callback=_reboot_on_toggle)
-    no_pedal_acc.set_enabled(ui_state.is_offroad)
-
-    # No reboot: car_events.py reads this on the hand-off edge itself.
-    no_pedal_acc_brake_chime = BigParamControl("no-pedal ACC brake chime",
-                                               NAPParamKeys.NO_PEDAL_ACC_BRAKE_CHIME)
+    # Stock CC / stalk spam / pedal. All three are read at fingerprint time;
+    # the reboot is offered once when leaving the panel (see hide_event).
+    self._boot_long_mode = get_long_mode(self._params)
+    long_mode = LongModeToggle()
+    long_mode.set_enabled(ui_state.is_offroad)
 
     adaptive_accel = BigParamControl("adaptive accel limits", NAPParamKeys.ADAPTIVE_ACCEL)
 
@@ -338,9 +355,7 @@ class NAPLayoutMici(NavScroller):
     restore_epas_btn.set_enabled(ui_state.is_offroad)
 
     self._scroller.add_widgets([
-      pedal_enabled,
-      no_pedal_acc,
-      no_pedal_acc_brake_chime,
+      long_mode,
       adaptive_accel,
       follow_distance,
       pedal_can_bus,
@@ -355,3 +370,12 @@ class NAPLayoutMici(NavScroller):
       restore_epas_btn,
     ])
 
+
+  def hide_event(self):
+    super().hide_event()
+    # Leaving the panel: if the speed-control mode now differs from the one the
+    # car booted in, it only takes effect after a reboot, so offer it once here
+    # rather than after every tap through the options. Offroad only -- the
+    # selector is offroad-gated, and this must never appear over a drive.
+    if ui_state.is_offroad() and get_long_mode(self._params) != self._boot_long_mode:
+      _reboot_dialog()
