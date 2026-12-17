@@ -33,7 +33,7 @@ from opendbc.car.tesla.preap.nap_params import NAPParamKeys
 
 def _reboot_dialog() -> None:
   def confirm():
-    Params().put_bool("DoReboot", True)
+    Params().put_bool("DoReboot", True, block=True)
   icon = gui_app.texture("icons_mici/settings/device/reboot.png", 64, 70)
   gui_app.push_widget(BigConfirmationDialog("slide to\nreboot now", icon, confirm))
 
@@ -231,7 +231,7 @@ class RadarSettingsLayoutMici(NavScroller):
       return
 
     def confirm():
-      self._params.put_bool(NAPParamKeys.RADAR_READ_VIN, True)
+      self._params.put_bool(NAPParamKeys.RADAR_READ_VIN, True, block=True)
       btn.set_value(self._read_vin_label())
 
     icon = gui_app.texture("icons_mici/buttons/button_circle_red.png", 180, 180)
@@ -242,7 +242,7 @@ class NAPLayoutMici(NavScroller):
   def __init__(self):
     super().__init__()
     self._params = Params()
-    self._params.put_bool(NAPParamKeys.FORCE_PRE_AP, True)
+    self._params.put_bool(NAPParamKeys.FORCE_PRE_AP, True, block=True)
 
     # set_enabled accepts bool | Callable[[], bool]. Pass methods directly
     # (e.g. ui_state.is_offroad), NOT lambdas-wrapping-methods. The form

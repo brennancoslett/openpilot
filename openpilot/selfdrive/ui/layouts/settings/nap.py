@@ -226,7 +226,7 @@ class NAPLayout(Widget):
     self._main_items.append(section_header_item("Advanced"))
 
     # Force Pre-AP is always on for now — grayed out in the ON position
-    self._params.put_bool(NAPParamKeys.FORCE_PRE_AP, True)
+    self._params.put_bool(NAPParamKeys.FORCE_PRE_AP, True, block=True)
     self._add_toggle(
       NAPParamKeys.FORCE_PRE_AP,
       "Force Pre-AP Mode",
@@ -314,7 +314,7 @@ class NAPLayout(Widget):
     )
 
     def on_radar_hud(state):
-      self._params.put_bool(NAPParamKeys.RADAR_HUD, state)
+      self._params.put_bool(NAPParamKeys.RADAR_HUD, state, block=True)
       ui_state.radar_hud = state
 
     hud_item = toggle_item(
@@ -400,7 +400,7 @@ class NAPLayout(Widget):
       kwargs['enabled'] = enabled
 
     def on_toggle(state, k=param_key):
-      self._params.put_bool(k, state)
+      self._params.put_bool(k, state, block=True)
       # Reboot-requiring toggles are offroad-gated, so this is belt and
       # braces -- never offer a reboot while driving.
       if needs_reboot and ui_state.is_offroad():
@@ -424,14 +424,14 @@ class NAPLayout(Widget):
       self._show_reboot_modal()
 
   def _on_follow_distance(self, index: int):
-    self._params.put(NAPParamKeys.FOLLOW_DISTANCE, index + 1)
+    self._params.put(NAPParamKeys.FOLLOW_DISTANCE, index + 1, block=True)
 
   def _on_pedal_can_bus(self, index: int):
-    self._params.put(NAPParamKeys.PEDAL_CAN_BUS, PEDAL_CAN_BUS_VALUES[index])
+    self._params.put(NAPParamKeys.PEDAL_CAN_BUS, PEDAL_CAN_BUS_VALUES[index], block=True)
     self._show_reboot_modal()
 
   def _on_brake_factor(self, index: int):
-    self._params.put(NAPParamKeys.BRAKE_FACTOR, BRAKE_FACTOR_PRESETS[index])
+    self._params.put(NAPParamKeys.BRAKE_FACTOR, BRAKE_FACTOR_PRESETS[index], block=True)
 
   def _get_radar_offset(self) -> float:
     raw = self._params.get(NAPParamKeys.RADAR_OFFSET, return_default=True)
@@ -490,7 +490,7 @@ class NAPLayout(Widget):
 
     def confirm_callback(result: int):
       if result == DialogResult.CONFIRM:
-        self._params.put_bool(NAPParamKeys.RADAR_READ_VIN, True)
+        self._params.put_bool(NAPParamKeys.RADAR_READ_VIN, True, block=True)
 
     content = (
       "<h1>Read VIN</h1><br>"
@@ -513,19 +513,19 @@ class NAPLayout(Widget):
       return
     text = "".join(ch for ch in (self._radar_vin_keyboard.text or "").upper() if ch.isalnum())
     try:
-      self._params.put(NAPParamKeys.RADAR_DONOR_VIN, text if len(text) == 17 else "")
+      self._params.put(NAPParamKeys.RADAR_DONOR_VIN, text if len(text) == 17 else "", block=True)
     except Exception:
       pass
 
   def _on_radar_position(self, index: int):
     try:
-      self._params.put(NAPParamKeys.RADAR_POSITION, int(index))
+      self._params.put(NAPParamKeys.RADAR_POSITION, int(index), block=True)
     except Exception:
       pass
 
   def _on_radar_epas(self, index: int):
     try:
-      self._params.put(NAPParamKeys.RADAR_EPAS_TYPE, int(index))
+      self._params.put(NAPParamKeys.RADAR_EPAS_TYPE, int(index), block=True)
     except Exception:
       pass
 
@@ -552,7 +552,7 @@ class NAPLayout(Widget):
     # the 0.0 default). Keep the try/except so no future value ever kills
     # the UI.
     try:
-      self._params.put(NAPParamKeys.RADAR_OFFSET, value)
+      self._params.put(NAPParamKeys.RADAR_OFFSET, value, block=True)
     except Exception:
       pass
 
@@ -606,7 +606,7 @@ class NAPLayout(Widget):
     """Show a modal prompting the user to reboot for the change to take effect."""
     def confirm_callback(result: int):
       if result == DialogResult.CONFIRM:
-        self._params.put_bool("DoReboot", True)
+        self._params.put_bool("DoReboot", True, block=True)
 
     content = "<h1>Reboot Required</h1><br><p>This change requires a reboot to take effect.</p>"
     dlg = ConfirmDialog(content, "Reboot", cancel_text="Ignore", rich=True, callback=confirm_callback)
@@ -615,8 +615,8 @@ class NAPLayout(Widget):
   def _on_emergency_disable(self):
     def confirm_callback(result: int):
       if result == DialogResult.CONFIRM:
-        self._params.put_bool(NAPParamKeys.PEDAL_ENABLED, False)
-        self._params.put_bool(NAPParamKeys.PEDAL_CALIB_DONE, False)
+        self._params.put_bool(NAPParamKeys.PEDAL_ENABLED, False, block=True)
+        self._params.put_bool(NAPParamKeys.PEDAL_CALIB_DONE, False, block=True)
         self._refresh_toggles()
 
     content = (
@@ -645,13 +645,13 @@ class NAPLayout(Widget):
     """Write default value for each NAP param."""
     for key, default in DEFAULTS.items():
       if isinstance(default, bool):
-        self._params.put_bool(key, default)
+        self._params.put_bool(key, default, block=True)
       elif isinstance(default, (int, float)):
-        self._params.put(key, default)
+        self._params.put(key, default, block=True)
     # Force Pre-AP is locked on in the panel but DEFAULTS keeps it off
     # for non-UI consumers. Re-apply the lock after the wholesale loop
     # so reset doesn't silently flip the invariant.
-    self._params.put_bool(NAPParamKeys.FORCE_PRE_AP, True)
+    self._params.put_bool(NAPParamKeys.FORCE_PRE_AP, True, block=True)
 
   # ── Render / lifecycle ──
 

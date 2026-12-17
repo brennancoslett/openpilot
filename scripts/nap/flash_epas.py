@@ -70,7 +70,7 @@ def _consume_ui_risk_ack() -> bool:
     params = Params()
     accepted = params.get_bool(RISK_ACK_PARAM_KEY)
     if accepted:
-      params.put_bool(RISK_ACK_PARAM_KEY, False)
+      params.put_bool(RISK_ACK_PARAM_KEY, False, block=True)
     return accepted
   except Exception:
     return False
