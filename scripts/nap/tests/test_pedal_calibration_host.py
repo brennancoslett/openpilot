@@ -456,4 +456,4 @@ def test_wait_for_manager_release_requires_stopped_processes():
 def test_calibration_safety_param_matches_native_island():
   assert calibration_safety_param(2) == 64
   assert calibration_safety_param(0) == 96
-  assert SAFETY_TESLA_PREAP == 37
+  assert SAFETY_TESLA_PREAP == 40  # declarations.h SAFETY_TESLA_PREAP
