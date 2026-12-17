@@ -19,7 +19,7 @@ import sys
 import threading
 
 from openpilot.common.params import Params
-from openpilot.system.hardware import HARDWARE, PC
+from openpilot.common.hardware import HARDWARE, PC
 from openpilot.system.ui.mici.widgets.script_runner_app import MiciScriptRunnerApp, ScriptState
 
 
@@ -44,7 +44,7 @@ class _NAPMiciRunner:
   # ── start ─────────────────────────────────────────
 
   def _on_start(self) -> None:
-    self._params.put_bool("NAPScriptRunning", True)
+    self._params.put_bool("NAPScriptRunning", True, block=True)
     try:
       self._process = subprocess.Popen(
         ["python", "-m", self._module],
@@ -55,7 +55,7 @@ class _NAPMiciRunner:
         bufsize=1,
       )
     except Exception as e:
-      self._params.put_bool("NAPScriptRunning", False)
+      self._params.put_bool("NAPScriptRunning", False, block=True)
       self._app.append_output(f"Error starting script: {e}")
       self._app.set_state(ScriptState.ERROR)
       return
@@ -114,7 +114,7 @@ class _NAPMiciRunner:
             self._app.set_state(ScriptState.ERROR)
             return
 
-    self._params.put_bool("NAPScriptRunning", False)
+    self._params.put_bool("NAPScriptRunning", False, block=True)
 
     if not PC:
       HARDWARE.reboot()

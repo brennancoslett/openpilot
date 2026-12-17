@@ -184,7 +184,7 @@ def spawn_pedal_calibrator(module: str, params: Params | None = None, *, bus: in
 
 
 def _default_reboot() -> None:
-  from openpilot.system.hardware import HARDWARE, PC
+  from openpilot.common.hardware import HARDWARE, PC
   if not PC:
     HARDWARE.reboot()
 

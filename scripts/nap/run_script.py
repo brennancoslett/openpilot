@@ -26,7 +26,7 @@ import raylib_nb as rl
 sys.path.insert(0, '/data/openpilot')
 
 from openpilot.common.params import Params
-from openpilot.system.hardware import HARDWARE, PC
+from openpilot.common.hardware import HARDWARE, PC
 
 PEDAL_STANDALONE_MODULES = frozenset({"scripts.nap.calibrate_pedal", "calibrate_pedal"})
 
@@ -131,7 +131,7 @@ class ScriptRunnerApp:
 
     # Set NAPScriptRunning before spawn so manager stops pandad before
     # the child process tries to open Panda USB.
-    self._params.put_bool("NAPScriptRunning", True)
+    self._params.put_bool("NAPScriptRunning", True, block=True)
 
     try:
       self._process = subprocess.Popen(
@@ -147,7 +147,7 @@ class ScriptRunnerApp:
       self._reader_thread.start()
 
     except Exception as e:
-      self._params.put_bool("NAPScriptRunning", False)
+      self._params.put_bool("NAPScriptRunning", False, block=True)
       self._output_lines.append(f"Error starting script: {e}")
       self._state = ScriptState.ERROR
 
@@ -203,7 +203,7 @@ class ScriptRunnerApp:
             return
 
     # Clear NAPScriptRunning only after we've confirmed the child is gone.
-    self._params.put_bool("NAPScriptRunning", False)
+    self._params.put_bool("NAPScriptRunning", False, block=True)
 
     self._gui_app.request_close()
     if not PC:
