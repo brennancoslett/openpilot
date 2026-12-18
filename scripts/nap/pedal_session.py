@@ -5,9 +5,12 @@ safetyParam 64 (bus 2) or 96 (bus 0), heartbeat engaged=False, bounded USB.
 """
 from __future__ import annotations
 
+import os
+import re
 import signal
 import subprocess
 import time
+from functools import cache
 from pathlib import Path
 
 from opendbc.car import structs
@@ -42,6 +45,45 @@ TOOL_STOPPED_PROCESSES = ("pandad", "card", "controlsd")
 OWNERSHIP_TIMEOUT_S = 8.0
 
 CALIBRATE_PEDAL_MODULE = "scripts.nap.calibrate_pedal"
+
+
+@cache
+def health_field_names() -> tuple[str, ...]:
+  """Field names of the panda's health_t, in packet order, "_pkt" dropped.
+
+  Read from the same board/health.h that Panda.HEALTH_STRUCT is built from,
+  so the decode follows the firmware's layout instead of fixed indices. The
+  1.0 panda packs ignition and heartbeat-lost into a flags bitfield and moved
+  safety_mode from index 12 to 10; fixed indices read fault_status (0, which
+  is SILENT) as the safety mode and aborted every calibration.
+  """
+  from panda import BASEDIR
+  with open(os.path.join(BASEDIR, "board/health.h")) as f:
+    body = f.read().split("struct __attribute__((packed)) health_t {", 1)[1].split("};", 1)[0]
+  names = re.findall(r"^\s*\w+\s+(\w+);", body, re.MULTILINE)
+  return tuple(n.removesuffix("_pkt") for n in names)
+
+
+def decode_health(values, panda_cls=None) -> dict:
+  """Map an unpacked HEALTH_STRUCT to the fields calibration needs."""
+  names = health_field_names()
+  if len(names) != len(values):
+    raise TransportError(f"panda health layout mismatch: {len(values)} values, {len(names)} fields")
+  h = dict(zip(names, values, strict=True))
+  out = {"safety_mode": h["safety_mode"], "safety_param": h["safety_param"]}
+  if "flags" in h:
+    flags = int(h["flags"])
+    line_bit = getattr(panda_cls, "HEALTH_FLAG_IGNITION_LINE", 1 << 0)
+    can_bit = getattr(panda_cls, "HEALTH_FLAG_IGNITION_CAN", 1 << 1)
+    lost_bit = getattr(panda_cls, "HEALTH_FLAG_HEARTBEAT_LOST", 1 << 4)
+    out["ignition_line"] = bool(flags & line_bit)
+    out["ignition_can"] = bool(flags & can_bit)
+    out["heartbeat_lost"] = bool(flags & lost_bit)
+  else:
+    out["ignition_line"] = bool(h["ignition_line"])
+    out["ignition_can"] = bool(h["ignition_can"])
+    out["heartbeat_lost"] = bool(h["heartbeat_lost"])
+  return out
 
 
 class TransportError(Exception):
@@ -311,14 +353,7 @@ class PedalCalibrationSession:
       dat = handle.controlRead(
         Panda.REQUEST_IN, HEALTH_REQUEST, 0, 0, health_struct.size, timeout=HEALTH_TIMEOUT_MS,
       )
-      a = health_struct.unpack(dat)
-      return {
-        "safety_mode": a[12],
-        "safety_param": a[13],
-        "heartbeat_lost": a[16],
-        "ignition_line": a[8],
-        "ignition_can": a[9],
-      }
+      return decode_health(health_struct.unpack(dat), Panda)
     except TransportError:
       raise
     except Exception as exc:

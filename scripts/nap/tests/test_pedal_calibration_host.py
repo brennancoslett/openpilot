@@ -36,6 +36,7 @@ from scripts.nap.pedal_session import (
   PedalCalibrationSession,
   TransportError,
   admission_from_submaster,
+  health_field_names,
   calibration_safety_param,
   parse_configured_pedal_bus,
   pedal_calibration_entry_reason,
@@ -129,15 +130,24 @@ class FakeSubMaster:
 
 def _health_bytes(*, safety_mode=0, safety_param=0, heartbeat_lost=0,
                   ignition_line=0, ignition_can=0):
+  """Health bytes laid out as the panda firmware sends them."""
   from panda import Panda
-  n = len(Panda.HEALTH_STRUCT.unpack(bytes(Panda.HEALTH_STRUCT.size)))
-  vals = [0] * n
-  vals[8] = ignition_line
-  vals[9] = ignition_can
-  vals[12] = safety_mode
-  vals[13] = safety_param
-  vals[16] = heartbeat_lost
-  return Panda.HEALTH_STRUCT.pack(*vals)
+  names = health_field_names()
+  vals = dict.fromkeys(names, 0)
+  vals["safety_mode"] = safety_mode
+  vals["safety_param"] = safety_param
+  if "flags" in vals:
+    vals["flags"] = ((Panda.HEALTH_FLAG_IGNITION_LINE if ignition_line else 0)
+                     | (Panda.HEALTH_FLAG_IGNITION_CAN if ignition_can else 0)
+                     | (Panda.HEALTH_FLAG_HEARTBEAT_LOST if heartbeat_lost else 0))
+    # Non-zero neighbours of the old fixed indices, so a decode that reads by
+    # position instead of by name cannot pass by reading zeros.
+    vals["fault_status"] = 3
+    vals["alternative_experience"] = 7
+    vals["spi_error_count"] = 9
+  else:
+    vals.update(ignition_line=ignition_line, ignition_can=ignition_can, heartbeat_lost=heartbeat_lost)
+  return Panda.HEALTH_STRUCT.pack(*(vals[n] for n in names))
 
 
 class UsbHandle:
@@ -457,3 +467,31 @@ def test_calibration_safety_param_matches_native_island():
   assert calibration_safety_param(2) == 64
   assert calibration_safety_param(0) == 96
   assert SAFETY_TESLA_PREAP == 40  # declarations.h SAFETY_TESLA_PREAP
+
+
+@pytest.mark.parametrize("mode,param,lost,line,can", [
+  (SAFETY_TESLA_PREAP, 64, 0, 1, 0),
+  (SAFETY_TESLA_PREAP, 96, 1, 0, 1),
+  (0, 0, 0, 0, 0),
+])
+def test_read_health_matches_the_panda_librarys_own_decode(mode, param, lost, line, can):
+  """read_health must agree with Panda.health() on the firmware's real layout."""
+  from panda import Panda
+  raw = _health_bytes(safety_mode=mode, safety_param=param, heartbeat_lost=lost,
+                      ignition_line=line, ignition_can=can)
+  handle = UsbHandle(health=raw)
+  session = PedalCalibrationSession(panda=_usb_panda(handle))
+  ours = session.read_health()
+
+  ref_panda = Panda.__new__(Panda)
+  ref_panda._handle = handle
+  ref_panda.health_version = Panda.HEALTH_PACKET_VERSION
+  ref = ref_panda.health()
+  for key in ("safety_mode", "safety_param", "heartbeat_lost", "ignition_line", "ignition_can"):
+    assert ours[key] == ref[key], key
+  assert ours["safety_mode"] == mode
+
+
+def test_health_layout_matches_the_struct():
+  from panda import Panda
+  assert len(health_field_names()) == len(Panda.HEALTH_STRUCT.unpack(bytes(Panda.HEALTH_STRUCT.size)))
