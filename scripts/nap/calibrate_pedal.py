@@ -233,11 +233,15 @@ class PedalCalibrator:
     p("")
     p("RESTORING PEDAL / PANDA SAFETY")
     self._watchdog_active = False
-    try:
-      send_safe_release(self.session, self.pedal_can, can=self.can)
-      time.sleep(0.1)
-    except Exception as exc:
-      p(f"  Warning: safe release failed: {exc}")
+    # Already SILENT means ENABLE=0 went out before the save, or pedal output
+    # was never enabled; the session refuses pedal frames in SILENT anyway, so
+    # a second release here only printed a spurious "safe release failed".
+    if not self.session.is_silent:
+      try:
+        send_safe_release(self.session, self.pedal_can, can=self.can)
+        time.sleep(0.1)
+      except Exception as exc:
+        p(f"  Warning: safe release failed: {exc}")
     try:
       self.session.set_silent()
     except Exception as exc:

@@ -495,3 +495,34 @@ def test_read_health_matches_the_panda_librarys_own_decode(mode, param, lost, li
 def test_health_layout_matches_the_struct():
   from panda import Panda
   assert len(health_field_names()) == len(Panda.HEALTH_STRUCT.unpack(bytes(Panda.HEALTH_STRUCT.size)))
+
+
+def _usb_session(mode):
+  handle = UsbHandle(health=_health_bytes(safety_mode=SAFETY_TESLA_PREAP, safety_param=CALIBRATION_PARAM_BUS2))
+  panda = _usb_panda(handle)
+  session = PedalCalibrationSession(panda=panda)
+  if mode == SAFETY_TESLA_PREAP:
+    session.set_pedal_calibration_session(2)
+  return session, panda
+
+
+def test_cleanup_after_a_saved_calibration_sends_nothing_and_warns_nothing(capsys):
+  # The save path sends ENABLE=0 and goes SILENT first; cleanup used to try a
+  # second release, which the SILENT session refused with a warning.
+  session, panda = _usb_session(SAFETY_TESLA_PREAP)
+  cal = PedalCalibrator(RecordingParams(), session, bus=2)
+  cal._disable_output_before_persist()
+  sent_before = len(panda.tx)
+  cal.cleanup()
+  assert len(panda.tx) == sent_before
+  assert "safe release failed" not in capsys.readouterr().out
+  assert session.is_silent
+
+
+def test_cleanup_mid_calibration_still_releases_the_pedal():
+  session, panda = _usb_session(SAFETY_TESLA_PREAP)
+  cal = PedalCalibrator(RecordingParams(), session, bus=2)
+  cal.cleanup()
+  assert [a for a, _, _ in panda.tx] == [GAS_COMMAND_ID]
+  assert panda.tx[0][1][4] & 0x80 == 0
+  assert session.is_silent

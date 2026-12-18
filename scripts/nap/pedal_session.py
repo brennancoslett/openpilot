@@ -294,6 +294,10 @@ class PedalCalibrationSession:
           time.sleep(delay)
     raise TransportError(f"panda connect failed: {last_exc}") from last_exc
 
+  @property
+  def is_silent(self) -> bool:
+    return self._mode == SAFETY_SILENT
+
   def set_silent(self) -> None:
     self._set_safety_mode(SAFETY_SILENT)
 
