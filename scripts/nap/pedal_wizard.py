@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 
 from scripts.nap.pedal_session import (
   CALIBRATE_PEDAL_MODULE,
+  STANDSTILL_SPEED_MS,
   WAITING_SIGNALS,
   admission_from_submaster,
   clear_script_running,
@@ -67,6 +68,18 @@ def pedal_safe_exit_decision(ignition: bool | None) -> str:
   if ignition is False:
     return "clear"
   return "restart"
+
+
+def wizard_holds_screen(state: int, v_ego: float, engaged: bool) -> bool:
+  """Whether the hosted wizard keeps the comma 4 main layout from popping it.
+
+  Always after Start (READY left): popping would orphan the script, and
+  NAPScriptRunning keeps openpilot from engaging until Exit or Restart.
+  Before Start, only while parked and disengaged.
+  """
+  if state != ScriptState.READY:
+    return True
+  return v_ego <= STANDSTILL_SPEED_MS and not engaged
 
 
 def follow_scroll_offset(line_count: int, line_height: float, bounds_height: float) -> float:
@@ -519,6 +532,23 @@ def make_pedal_wizard_widget(title: str, module: str, instructions: str, *,
   )
 
   class PedalWizardWidget(Widget):
+    @property
+    def holds_screen(self) -> bool:
+      """The comma 4 main layout leaves the nav stack alone while this is True,
+      so its 5 s ignition-on interactive timeout and the onroad pop cannot take
+      the wizard off screen. Once Start is pressed it always holds: popping it
+      would orphan the script, and NAPScriptRunning keeps openpilot from
+      engaging until the wizard's own Exit or Restart. Before Start it holds
+      only while parked and disengaged, so driving off with the instructions
+      still up brings the onroad view back."""
+      if self.controller.state != ScriptState.READY:
+        return True
+      from openpilot.selfdrive.ui.ui_state import ui_state
+      try:
+        return wizard_holds_screen(self.controller.state, float(ui_state.sm["carState"].vEgo), bool(ui_state.engaged))
+      except Exception:
+        return False  # unknown state: fall back to the stock pops
+
     def __init__(self):
       super().__init__()
       self.controller = ctrl

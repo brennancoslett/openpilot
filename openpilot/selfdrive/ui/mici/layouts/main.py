@@ -98,8 +98,8 @@ class MiciMainLayout(Scroller):
       elif time.monotonic() - self._ignition_off_time > GREET_IGNITION_OFF_TIME:
         self._home_layout.play_wake_animation()
 
-    # Don't pop if onboarding
-    if gui_app.widget_in_stack(self._onboarding_window):
+    # Don't pop if onboarding, or while a widget holds the screen
+    if self._screen_held():
       return
 
     if ui_state.started != self._prev_onroad:
@@ -124,9 +124,18 @@ class MiciMainLayout(Scroller):
       gui_app.pop_widgets_to(self, lambda: self._scroll_to(self._onroad_layout))
     self._prev_standstill = CS.standstill
 
-  def _on_interactive_timeout(self):
-    # Don't pop if onboarding
+  def _screen_held(self) -> bool:
+    """Onboarding, or a pushed widget that sets holds_screen (the NAP pedal
+    calibration wizard), must not be popped by the onroad, standstill or
+    interactive-timeout transitions: calibration runs with the car on, where
+    the timeout is 5 s, and popping the wizard orphans the running script."""
     if gui_app.widget_in_stack(self._onboarding_window):
+      return True
+    return any(getattr(w, "holds_screen", False) for w in gui_app._nav_stack)
+
+  def _on_interactive_timeout(self):
+    # Don't pop if onboarding, or while a widget holds the screen
+    if self._screen_held():
       return
 
     if ui_state.started:

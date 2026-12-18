@@ -5,6 +5,7 @@ import pytest
 
 from scripts.nap.pedal_session import CALIBRATE_PEDAL_MODULE, WAITING_SIGNALS
 from scripts.nap.pedal_wizard import (
+  wizard_holds_screen,
   MICI_HEIGHT,
   MICI_WIDTH,
   PedalWizardController,
@@ -378,3 +379,15 @@ def test_tici_ready_buttons_stay_on_canvas():
     for b in items[i + 1:]:
       _assert_no_overlap(a, b)
 
+
+@pytest.mark.parametrize("state", ["RUNNING", "COMPLETED", "ERROR"])
+def test_wizard_holds_the_screen_once_started_even_if_moving(state):
+  # The comma 4's 5 s ignition-on interactive timeout popped the wizard mid-run.
+  assert wizard_holds_screen(getattr(ScriptState, state), 10.0, False)
+  assert wizard_holds_screen(getattr(ScriptState, state), 0.0, True)
+
+
+def test_wizard_before_start_holds_only_while_parked_and_disengaged():
+  assert wizard_holds_screen(ScriptState.READY, 0.0, False)
+  assert not wizard_holds_screen(ScriptState.READY, 5.0, False)
+  assert not wizard_holds_screen(ScriptState.READY, 0.0, True)
