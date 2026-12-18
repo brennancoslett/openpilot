@@ -101,18 +101,22 @@ def wizard_layout(width: float, height: float, *, ready: bool, show_start: bool,
                   banner: bool) -> dict:
   """Pixel layout for the pedal wizard. Tested at 536x240 and 2160x1080."""
   compact = is_compact_canvas(width, height)
-  margin = 6 if compact else 50
-  title_font_size = 16 if compact else 70
-  text_font_size = 13 if compact else 45
-  output_font_size = 12 if compact else 35
-  line_height = 15 if compact else 45
-  button_font_size = 12 if compact else 45
+  # comma 4 sizes are for reading at arm's length on a 536x240 canvas; body
+  # lines are word-wrapped to the body width at render time.
+  margin = 8 if compact else 50
+  title_font_size = 24 if compact else 70
+  text_font_size = 19 if compact else 45
+  output_font_size = 18 if compact else 35
+  line_height = 22 if compact else 45
+  button_font_size = 17 if compact else 45
   button_height = 44 if compact else 110
   button_spacing = 6 if compact else 30
-  bus_width = 52 if compact else 160
-  action_width = 128 if compact else 350
+  bus_width = 56 if compact else 160
+  # Sized for "Check ignition / Exit" and "Restart device" at the font above.
+  action_width = 190 if compact else 350
+  start_width = 150 if compact else 350
   title_gap = 4 if compact else margin
-  title_y = 2 if compact else margin
+  title_y = 4 if compact else margin
   button_y = height - margin - button_height
   banner_h = (line_height + 4) if banner else 0
   body_y = title_y + title_font_size + title_gap
@@ -130,9 +134,9 @@ def wizard_layout(width: float, height: float, *, ready: bool, show_start: bool,
   }
   start_x = x_right
   if show_start:
-    start_x = x_right - button_spacing - action_width
+    start_x = x_right - button_spacing - start_width
     buttons["start"] = {
-      "x": start_x, "y": button_y, "width": action_width, "height": button_height,
+      "x": start_x, "y": button_y, "width": start_width, "height": button_height,
     }
   if ready:
     bus2_x = start_x - button_spacing - bus_width
@@ -524,6 +528,7 @@ def make_pedal_wizard_widget(title: str, module: str, instructions: str, *,
   import raylib_nb as rl
   from openpilot.system.ui.lib.application import gui_app, FontWeight
   from openpilot.system.ui.lib.scroll_panel import GuiScrollPanel
+  from openpilot.system.ui.lib.wrap_text import wrap_text
   from openpilot.system.ui.widgets import Widget
   from openpilot.system.ui.widgets.button import Button, ButtonStyle
 
@@ -609,8 +614,10 @@ def make_pedal_wizard_widget(title: str, module: str, instructions: str, *,
 
       body = layout["body"]
       body_rect = rl.Rectangle(rect.x + body["x"], rect.y + body["y"], body["width"], body["height"])
-      lines = self.controller.display_lines()
       font_size = layout["text_font_size"] if ready else layout["output_font_size"]
+      lines = []
+      for raw in self.controller.display_lines():
+        lines.extend(wrap_text(self._font, raw, font_size, body_rect.width) if raw.strip() else [""])
       line_height = layout["line_height"]
       color = rl.Color(200, 200, 200, 255) if ready else rl.WHITE
       content_rect = rl.Rectangle(0, 0, body_rect.width, len(lines) * line_height)

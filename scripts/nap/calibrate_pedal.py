@@ -509,7 +509,6 @@ class PedalCalibrator:
         p(f"\n{self.STATUS_MESSAGES[self.status]}")
         self.prev_status = self.status
       if self.status == 7:
-        p("\nCalibration Complete!")
         p("Driving stays paused. Press Restart device to reboot, or turn the car off first.")
         return 0
       if not self.check_safety():
